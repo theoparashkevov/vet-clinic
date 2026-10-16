@@ -1,0 +1,160 @@
+# CI/CD for the vet-clinic platform: test both packages, build Docker images,
+# push them to Harbor on branch pushes. Feature branches go feature -> development
+# -> main as PRs (see AGENTS.md "Branching strategy").
+
+name: Test, Build and Deploy
+
+on:
+  push:
+    branches:
+      - development
+      - main
+  pull_request:
+    branches:
+      - development
+      - main
+
+env:
+  # Image coordinates. One Harbor project ("library"), one image per package,
+  # tag = commit sha.
+  WEB_IMAGE: harbor.internal.binary-rise/library/vet-clinic-web
+  API_IMAGE: harbor.internal.binary-rise/library/vet-clinic-api
+
+jobs:
+  test-web:
+    runs-on: docker
+
+    container:
+      image: node:lts-bookworm
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        working-directory: web-new
+        run: npm ci
+
+      # No unit test suite for the web package yet — the production build
+      # (tsc type check via `tsc -b` + vite build) is the gate.
+      - name: Build
+        working-directory: web-new
+        env:
+          VITE_API_URL: https://ci.invalid
+        run: npm run build
+
+  test-api:
+    runs-on: docker
+
+    container:
+      image: node:lts-bookworm
+
+    services:
+      # The Jest suite runs against a real Postgres, same as local dev and the
+      # old GitHub e2e workflow.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: vet
+          POSTGRES_PASSWORD: vet
+          POSTGRES_DB: vet_test
+
+    env:
+      DATABASE_URL: postgresql://vet:vet@postgres:5432/vet_test?schema=public
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Wait for Postgres
+        run: |
+          apt-get update
+          apt-get install -y postgresql-client
+
+          for attempt in $(seq 1 30); do
+            if pg_isready -h postgres -U vet; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "postgres never became ready" >&2
+          exit 1
+
+      - name: Install dependencies
+        working-directory: api
+        run: npm ci
+
+      - name: Prepare database
+        working-directory: api
+        run: |
+          npm run prisma:use:postgres
+          npm run prisma:generate
+          npx prisma migrate deploy
+
+      - name: Type check
+        working-directory: api
+        run: npx tsc --noEmit
+
+      - name: Test
+        working-directory: api
+        run: npm test
+
+  build-and-push:
+    needs: [test-web, test-api]
+    runs-on: docker
+
+    container:
+      image: node:lts-bookworm
+
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y docker.io curl ca-certificates
+
+      - name: Check Docker
+        run: docker version
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure variables
+        run: |
+          IMAGE_TAG="${{ github.sha }}"
+          echo "Image tag: ${IMAGE_TAG}"
+          echo "Branch: ${{ github.ref_name }}"
+          echo "IMAGE_TAG=${IMAGE_TAG}" >> "$GITHUB_ENV"
+
+      - name: Login to Harbor
+        # Login and push only for branch pushes. PR runs build the images as a
+        # gate but never touch the registry.
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          echo "${{ secrets.HARBOR_PASSWORD }}" | \
+            docker login harbor.internal.binary-rise \
+              -u '${{ secrets.HARBOR_USERNAME }}' \
+              --password-stdin
+
+      - name: Build api image
+        run: |
+          docker build \
+            -f api/Dockerfile \
+            -t "${API_IMAGE}:${IMAGE_TAG}" \
+            api
+
+      - name: Build web image
+        run: |
+          docker build \
+            -f web-new/Dockerfile \
+            -t "${WEB_IMAGE}:${IMAGE_TAG}" \
+            web-new
+
+      - name: Push images
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          docker push "${API_IMAGE}:${IMAGE_TAG}"
+          docker push "${WEB_IMAGE}:${IMAGE_TAG}"
+
+  # Deploy jobs intentionally omitted: this repo has no k8s manifests (yet).
+  # Add deploy-development / deploy-production jobs like the company template
+  # once kustomize overlays exist.

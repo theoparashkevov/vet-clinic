@@ -85,7 +85,7 @@ Domain modules under `api/src/`: `owners`, `patients`, `appointments`, `medical-
 Vite + React SPA. Routes are file-based via TanStack Router (`src/routes/`, tree generated in `src/routeTree.gen.ts` — do not edit by hand). Data fetching uses TanStack Query through `src/lib/api.ts` (`fetchWithAuth`).
 
 - API calls proxied through the Vite dev server (`/v1` → `http://localhost:3000`); `VITE_API_URL` is used for production builds
-- UI: shadcn/ui (Radix primitives + Tailwind 4). MCP server `shadcn` is configured (`.mcp.json`, `opencode.json`) for adding components
+- UI: shadcn/ui (Radix primitives + Tailwind 4). MCP server `shadcn` is configured in `.mcp.json` for adding components
 - State: zustand stores in `src/stores/`
 - Auth: JWT in `localStorage`; authenticated layout guard wraps protected routes
 - Toasts via `sonner`; dates via `date-fns`; animations via `framer-motion`
@@ -111,7 +111,13 @@ feat|fix|docs/<topic> ──PR──▶ development ──PR──▶ main
 
 ## CI
 
-GitHub Actions under `.github/workflows/`: `ci.yml` (build/lint per changed package), `e2e.yml` + `playwright.yml` (Playwright against a Postgres service). Note: workflow path filters reference `web/**` but the frontend package is `web-new/` — update filters when touching CI.
+Forgejo Actions workflow at `.forgejo/workflows/ci.yml` (runner: `docker`):
+
+- `test-web` — installs and builds `web-new/` (the build is the gate; no unit tests yet)
+- `test-api` — Jest suite against a real Postgres 16 service (`vet_test` DB), after `prisma migrate deploy`
+- `build-and-push` — builds the `api/` and `web-new/` Docker images, gated on both test jobs; pushes to `harbor.internal.binary-rise/library/vet-clinic-{api,web}:<sha>` on branch pushes only (PRs build as a gate, no registry access)
+
+Triggers: pushes and PRs to `development` and `main`. Deploy jobs are intentionally absent until k8s manifests exist.
 
 ## Environment variables
 
