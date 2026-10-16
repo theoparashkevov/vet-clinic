@@ -127,7 +127,7 @@ function CreateInvoicePage() {
         quantity: item.quantity,
         unitPrice: item.unitPrice,
         discountAmount: item.discountAmount || undefined,
-        serviceType: "OTHER",
+        serviceType: "other",
       })),
     }
 

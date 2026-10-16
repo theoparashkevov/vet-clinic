@@ -256,7 +256,7 @@ export function PatientDrawer({ patient, onClose, onEdit }: Props) {
               </Button>
               <Button
                 variant="outline"
-                onClick={() => { onClose(); navigate({ to: "/patients/$id", params: { id: patient.id } }) }}
+                onClick={() => { onClose(); navigate({ to: "/patients/$id", params: { id: patient.id }, search: { tab: "overview" } }) }}
               >
                 <ExternalLink className="mr-2 h-4 w-4" /> Full Profile
               </Button>

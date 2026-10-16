@@ -439,14 +439,14 @@ async function main() {
     data: {
       patientId: rex.id, ownerId: ivan.id, doctorId: drMaria.id,
       startsAt: todayAt(9, 0), endsAt: todayAt(9, 30),
-      reason: 'Annual vaccination', status: 'in_progress',
+      reason: 'Annual vaccination', status: 'arrived',
     },
   });
   await prisma.appointment.create({
     data: {
       patientId: whiskers.id, ownerId: ana.id, doctorId: drPetar.id,
       startsAt: todayAt(10, 0), endsAt: todayAt(10, 30),
-      reason: 'Respiratory check-up', status: 'checked_in',
+      reason: 'Respiratory check-up', status: 'arrived',
     },
   });
   await prisma.appointment.create({

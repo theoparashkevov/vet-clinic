@@ -49,9 +49,9 @@ export class PatientsService {
     if (search) {
       conditions.push({
         OR: [
-          { name: { contains: search } },
-          { species: { contains: search } },
-          { owner: { name: { contains: search } } },
+          { name: { contains: search, mode: 'insensitive' } },
+          { species: { contains: search, mode: 'insensitive' } },
+          { owner: { name: { contains: search, mode: 'insensitive' } } },
         ],
       })
     }

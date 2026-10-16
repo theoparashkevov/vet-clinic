@@ -166,7 +166,7 @@ function NewAppointmentPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={() => navigate({ to: "/appointments" })}>
+        <Button variant="ghost" size="sm" onClick={() => navigate({ to: "/appointments", search: { dateFrom: "", dateTo: "" } })}>
           <ChevronLeft className="mr-1 h-4 w-4" />
           Back
         </Button>

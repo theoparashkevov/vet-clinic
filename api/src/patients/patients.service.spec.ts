@@ -46,9 +46,14 @@ describe('PatientsService.list', () => {
     await svc.list('rex');
 
     const where = (prisma.patient.findMany as jest.Mock).mock.calls[0][0].where;
-    expect(where.OR).toEqual([
-      { name: { contains: 'rex', mode: 'insensitive' } },
-      { species: { contains: 'rex', mode: 'insensitive' } },
+    expect(where.AND).toEqual([
+      {
+        OR: [
+          { name: { contains: 'rex', mode: 'insensitive' } },
+          { species: { contains: 'rex', mode: 'insensitive' } },
+          { owner: { name: { contains: 'rex', mode: 'insensitive' } } },
+        ],
+      },
     ]);
   });
 

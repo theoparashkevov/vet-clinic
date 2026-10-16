@@ -250,9 +250,10 @@ export class AppointmentsService {
   }
 
   async getSlots(date: string, doctorId?: string) {
-    const dayStart = new Date(date);
-    dayStart.setHours(0, 0, 0, 0);
-    const dayEnd = new Date(date);
+    // Date-only strings parse as UTC midnight; append T00:00:00 so the day is
+    // interpreted in local time consistently with the slot math below.
+    const dayStart = new Date(`${date}T00:00:00`);
+    const dayEnd = new Date(`${date}T00:00:00`);
     dayEnd.setHours(23, 59, 59, 999);
 
     const where: Record<string, unknown> = {
@@ -269,7 +270,7 @@ export class AppointmentsService {
     });
 
     const slots: string[] = [];
-    const baseDate = new Date(date);
+    const baseDate = new Date(`${date}T00:00:00`);
 
     for (let hour = 9; hour < 18; hour++) {
       for (const minute of [0, 30]) {

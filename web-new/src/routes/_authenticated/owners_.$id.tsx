@@ -327,6 +327,7 @@ function OwnerProfilePage() {
                       <Link
                         to="/patients/$id"
                         params={{ id: patient.id }}
+                        search={{ tab: "overview" }}
                         className="group flex items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">

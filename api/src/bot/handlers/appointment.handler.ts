@@ -28,7 +28,7 @@ export class AppointmentHandler implements BotHandler {
       where: {
         ownerId: conversation.ownerId,
         startsAt: { gte: now },
-        status: { not: 'CANCELLED' },
+        status: { not: 'cancelled' },
       },
       include: { patient: { select: { name: true } }, doctor: { select: { name: true } } },
       orderBy: { startsAt: 'asc' },

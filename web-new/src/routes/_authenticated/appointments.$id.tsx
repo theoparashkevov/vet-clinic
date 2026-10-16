@@ -174,7 +174,7 @@ function AppointmentDetailPage() {
 
   return (
     <div className="space-y-6">
-      <Button variant="ghost" size="sm" render={<Link to="/appointments" />}>
+      <Button variant="ghost" size="sm" render={<Link to="/appointments" search={{ dateFrom: "", dateTo: "" }} />}>
         <ArrowLeft className="mr-1 h-4 w-4" />
         Back to appointments
       </Button>

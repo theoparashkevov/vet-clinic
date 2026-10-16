@@ -1,5 +1,6 @@
 import { IsIn, IsInt, IsNumber, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
+import type { InvoiceStatus, PaymentMethod, ServiceType } from '@prisma/client';
 
 export const INVOICE_STATUSES = [
   'draft',
@@ -47,7 +48,7 @@ export class CreateInvoiceItemDto {
 
   @IsString()
   @IsOptional()
-  serviceType?: string;
+  serviceType?: ServiceType;
 }
 
 export class CreateInvoiceDto {
@@ -64,7 +65,7 @@ export class CreateInvoiceDto {
   @IsString()
   @IsIn(INVOICE_STATUSES)
   @IsOptional()
-  status?: string;
+  status?: InvoiceStatus;
 
   @IsString()
   issueDate!: string;
@@ -100,7 +101,7 @@ export class UpdateInvoiceDto {
   @IsString()
   @IsIn(INVOICE_STATUSES)
   @IsOptional()
-  status?: string;
+  status?: InvoiceStatus;
 
   @IsString()
   @IsOptional()
@@ -138,9 +139,8 @@ export class CreatePaymentDto {
   @Type(() => Number)
   amount!: number;
 
-  @IsString()
   @IsIn(PAYMENT_METHODS)
-  paymentMethod!: string;
+  paymentMethod!: PaymentMethod;
 
   @IsString()
   @IsOptional()

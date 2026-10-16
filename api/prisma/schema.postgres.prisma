@@ -11,8 +11,7 @@ datasource db {
 
 enum AppointmentStatus {
   scheduled
-  checked_in
-  in_progress
+  arrived
   completed
   cancelled
   no_show
@@ -31,7 +30,8 @@ enum InvoiceStatus {
 
 enum PaymentMethod {
   cash
-  card
+  credit_card
+  debit_card
   bank_transfer
   check
   insurance

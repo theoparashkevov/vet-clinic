@@ -761,7 +761,7 @@ function buildPatientPrompt(
 
   const labSummary = recentLab.length > 0
     ? recentLab.map((lr) =>
-        `  - ${lr.testDate.slice(0, 10)}: ${lr.panel.name} [${lr.status}]${lr.criticalCount > 0 ? ` ⚠ ${lr.criticalCount} critical` : ""}${lr.abnormalCount > 0 ? ` ${lr.abnormalCount} abnormal` : ""}`
+        `  - ${lr.testDate.slice(0, 10)}: ${lr.panel?.name ?? "Lab Panel"} [${lr.status}]${lr.criticalCount > 0 ? ` ⚠ ${lr.criticalCount} critical` : ""}${lr.abnormalCount > 0 ? ` ${lr.abnormalCount} abnormal` : ""}`
       ).join("\n")
     : "  None"
 

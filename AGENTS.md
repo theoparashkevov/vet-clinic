@@ -42,7 +42,13 @@ npm run api:prisma:use:sqlite      # Switch schema to SQLite variant (scripts/us
 npm run api:prisma:use:postgres    # Switch back to PostgreSQL schema
 ```
 
-Schema variants live in `api/prisma/`: `schema.postgres.prisma`, `schema.sqlite.prisma`, `schema.prisma` (active copy).
+Schema variants live in `api/prisma/`: `schema.postgres.prisma`, `schema.sqlite.prisma`, `schema.prisma` (active copy — keep it identical to the postgres variant). Baseline migration history lives in `api/prisma/migrations/` (`migrate deploy` is used in CI).
+
+**Enum vocabulary** (Postgres enums; the app code must use exactly these values):
+- `AppointmentStatus`: `scheduled | arrived | completed | cancelled | no_show | rescheduled`
+- `InvoiceStatus`: `draft | sent | paid | overdue | cancelled | refunded | partially_paid`
+- `PaymentMethod`: `cash | credit_card | debit_card | bank_transfer | check | insurance | online`
+- `ServiceType`: `consultation | surgery | vaccination | laboratory | imaging | medication | grooming | boarding | emergency | other`
 
 ### Build
 
@@ -54,15 +60,12 @@ cd web-new && npm run build      # tsc -b && vite build
 ### Tests
 
 ```bash
-# API unit/integration tests (Jest + supertest, run from api/)
-cd api && npm test
-
-# E2E tests (Playwright, config at repo root)
-npm run test:e2e
-npm run playwright:install       # One-time browser install
+npm test                       # API unit/integration tests (Jest + supertest, SQLite)
+npm run test:e2e               # Playwright e2e (web-new/)
+npm run playwright:install     # One-time browser install
 ```
 
-The root `npm test` / `npm run lint` scripts are placeholders ("TBD") — run package-level scripts instead.
+The Jest suite manages its own SQLite database (`api/prisma/test.db`): global setup generates the client from `schema.sqlite.prisma` and resets the DB; global teardown regenerates the client for the active (PostgreSQL) schema. Root `lint` and `build` run the web lint and both package builds.
 
 ## Architecture
 

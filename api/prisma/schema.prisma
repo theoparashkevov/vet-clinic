@@ -3,8 +3,60 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+// ── Enums ────────────────────────────────────────────────────────────────────
+
+enum AppointmentStatus {
+  scheduled
+  arrived
+  completed
+  cancelled
+  no_show
+  rescheduled
+}
+
+enum InvoiceStatus {
+  draft
+  sent
+  paid
+  overdue
+  cancelled
+  refunded
+  partially_paid
+}
+
+enum PaymentMethod {
+  cash
+  credit_card
+  debit_card
+  bank_transfer
+  check
+  insurance
+  online
+}
+
+enum ServiceType {
+  consultation
+  surgery
+  vaccination
+  laboratory
+  imaging
+  medication
+  grooming
+  boarding
+  emergency
+  other
+}
+
+enum PaymentStatus {
+  pending
+  completed
+  failed
+  refunded
+  partially_refunded
 }
 
 // ── Core Entities ────────────────────────────────────────────────────────────
@@ -179,7 +231,7 @@ model Appointment {
   startsAt           DateTime
   endsAt             DateTime
   reason             String?
-  status             String             @default("SCHEDULED")
+  status             AppointmentStatus  @default(scheduled)
   checkedInAt        DateTime?
   checkedOutAt       DateTime?
   room               String?
@@ -547,7 +599,7 @@ model ServiceCatalog {
   id              String      @id @default(cuid())
   name            String
   description     String?
-  serviceType     String      @default("OTHER")
+  serviceType     ServiceType @default(other)
   defaultPrice    Float
   durationMinutes Int?
   isActive        Boolean     @default(true)
@@ -569,7 +621,7 @@ model Invoice {
   ownerId        String
   appointment    Appointment?  @relation(fields: [appointmentId], references: [id])
   appointmentId  String?
-  status         String        @default("DRAFT")
+  status         InvoiceStatus @default(draft)
   issueDate      DateTime
   dueDate        DateTime
   subtotal       Float
@@ -604,7 +656,7 @@ model InvoiceItem {
   unitPrice        Float
   discountAmount   Float?          @default(0)
   totalPrice       Float
-  serviceType      String      @default("OTHER")
+  serviceType      ServiceType     @default(other)
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
@@ -617,8 +669,8 @@ model Payment {
   invoice       Invoice       @relation(fields: [invoiceId], references: [id])
   invoiceId     String
   amount        Float
-  paymentMethod String        @default("CASH")
-  status        String        @default("PENDING")
+  paymentMethod PaymentMethod @default(cash)
+  status        PaymentStatus @default(pending)
   transactionId String?
   paidAt        DateTime?
   notes         String?

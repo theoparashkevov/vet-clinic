@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { InvoiceStatus } from '@prisma/client';
 import { CreateInvoiceDto, CreatePaymentDto, UpdateInvoiceDto } from './dto';
 import { createPaginatedResult, getPaginationParams, PaginatedResult } from '../common/pagination';
 import { publicUserSelect } from '../users/user-selects';
@@ -173,7 +174,7 @@ export class InvoicesService {
             unitPrice: item.unitPrice,
             discountAmount: item.discountAmount ?? 0,
             totalPrice: item.totalPrice,
-            serviceType: item.serviceType ?? 'OTHER',
+            serviceType: item.serviceType ?? 'other',
           })),
         },
       },
@@ -321,7 +322,7 @@ export class InvoicesService {
     const newAmountPaid = amountPaidSoFar + dto.amount;
     const balanceDue = invoice.totalAmount - newAmountPaid;
 
-    let newStatus = invoice.status;
+    let newStatus: InvoiceStatus = invoice.status;
     if (balanceDue <= 0) {
       newStatus = 'paid';
     } else if (newAmountPaid > 0) {
