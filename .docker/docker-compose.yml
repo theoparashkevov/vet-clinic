@@ -19,8 +19,10 @@ services:
       start_period: 10s
 
   api:
+    # Compose resolves build contexts relative to this file (.docker/), so the api
+    # package is one level up. Same context as CI: `docker build -f api/Dockerfile api`.
     build:
-      context: ./api
+      context: ../api
       dockerfile: Dockerfile
     container_name: vet-clinic-api
     restart: unless-stopped
@@ -33,11 +35,21 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost}
       DEMO_MODE: ${DEMO_MODE:-false}
       DEMO_MAX_OPERATIONS_PER_HOUR: ${DEMO_MAX_OPERATIONS_PER_HOUR:-100}
-      DEMO_DATA_SEED_ON_STARTUP: ${DEMO_DATA_SEED_ON_STARTUP:-true}
       DEMO_RATE_LIMIT_WINDOW_MS: ${DEMO_RATE_LIMIT_WINDOW_MS:-60000}
       DEMO_RATE_LIMIT_MAX_REQUESTS: ${DEMO_RATE_LIMIT_MAX_REQUESTS:-30}
       CLINIC_NAME: ${CLINIC_NAME:-Vet Clinic}
       CLINIC_PHONE: ${CLINIC_PHONE:-}
+      SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+      # entrypoint.sh seeds the demo data only when the database has no users yet, so
+      # restarts keep existing data instead of duplicating or wiping it.
+      SEED_ON_STARTUP: ${SEED_ON_STARTUP:-true}
+    volumes:
+      # Patient photos (PhotosService writes to /app/uploads); without a volume they are
+      # lost whenever the container is recreated.
+      - api_uploads:/app/uploads
     ports:
       - "192.168.0.91:3000:3000"
     depends_on:
@@ -51,21 +63,26 @@ services:
       start_period: 40s
 
   web-new:
+    # Relative to this file (.docker/), like the api context above. Same context as
+    # CI: `docker build -f web-new/Dockerfile web-new`.
     build:
-      context: ./web-new
+      context: ../web-new
       dockerfile: Dockerfile
     container_name: vet-clinic-web
     restart: unless-stopped
-    environment:
-      VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
-      VITE_DEMO_MODE: ${DEMO_MODE:-false}
+    # No VITE_* variables here: Vite inlines them at BUILD time, so setting them on
+    # the running nginx container does nothing. The image is built without
+    # VITE_API_URL and calls same-origin /v1, which its nginx proxies to
+    # API_UPSTREAM — default `api:3000`, i.e. the api service above.
     ports:
       - "192.168.0.91:8089:80"
     depends_on:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://localhost:80/health"]
+      # 127.0.0.1, not localhost: nginx listens on IPv4 only (web-new/nginx.conf),
+      # and busybox wget may resolve localhost to ::1 and get connection refused.
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/health"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -73,4 +90,6 @@ services:
 
 volumes:
   postgres_data:
+    driver: local
+  api_uploads:
     driver: local
