@@ -26,7 +26,7 @@ Demo doctor login credentials:
 
 Additional seeded accounts:
 
-- Admin: `admin@vetclinic.com` / `demo12345`
+- Admin: `admin@vetclinic.com` / `admin123`
 - Staff: `staff@vetclinic.com` / `demo12345`
 - Client: `client@vetclinic.com` / `demo12345`
 
@@ -65,11 +65,13 @@ Additional seeded accounts:
 
 ## Production setup (PostgreSQL)
 
-1. Start Postgres-backed services with `docker compose up --build`
-2. The API container automatically activates the Postgres Prisma schema and syncs it to the database
-3. Optionally seed demo data with `docker compose exec api npm run prisma:seed`
+The company deployment is Kubernetes via CI (pushes to `development` / `main`) — see [docs/ci-cd.md](docs/ci-cd.md). For a self-hosted Docker Compose stack ([docs/DEPLOY.md](docs/DEPLOY.md)):
+
+1. Start Postgres-backed services with `docker compose -f .docker/docker-compose.yml up -d --build` (variables go in `.docker/.env`)
+2. On every start the API container activates the Postgres Prisma schema and applies pending migrations (`prisma migrate deploy`); it never resets the database
+3. With `SEED_ON_STARTUP=true` (the compose default) it seeds demo data into an empty database only; set it to `false` to skip
 4. Log in with the same demo doctor credentials shown above after seeding
-5. The Postgres container is published on host port `5433` by default to avoid conflicts with an existing local Postgres install
+5. The Postgres container is published on `192.168.0.91:5433` to avoid conflicts with an existing local Postgres install (adjust the address in the compose file)
 
 Local demo mode stays SQLite-first via `./start.sh`.
 
