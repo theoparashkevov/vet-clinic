@@ -1,6 +1,22 @@
-# CI/CD for the vet-clinic platform: test both packages, build Docker images,
-# push them to Harbor on branch pushes. Feature branches go feature -> development
-# -> main as PRs (see AGENTS.md "Branching strategy").
+# CI/CD for the vet-clinic platform. Process documentation: docs/ci-cd.md — read it
+# before changing this file; the two are written to agree with each other.
+#
+# Flow: test-web + test-api -> build-and-push (both images, tag = commit sha) ->
+# deploy-development (push to `development`) or deploy-production (push to `main`).
+# PRs run the tests and build the images as a gate but never push or deploy.
+# Feature branches go feature -> development -> main as PRs (AGENTS.md "Branching
+# strategy").
+#
+# Modeled on the company Forgejo Actions template as adapted by binary-rise-website:
+# kustomize overlays under k8s/overlays/<env>, image tags injected with sed, the
+# Harbor pull secret and the app Secret created here from Forgejo repo secrets (never
+# committed), and a permission pre-check against k8s/bootstrap/deployer-role.yaml.
+#
+# The `development` and `production` namespaces are shared with other apps
+# (binary-rise-website owns api/web/db there). k8s/base sets `namePrefix:
+# vet-clinic-`, so everything this pipeline names in the cluster is vet-clinic-*:
+# deployment/vet-clinic-api, deployment/vet-clinic-web, statefulset/vet-clinic-db,
+# Service vet-clinic-db in DATABASE_URL. Never refer to plain api/web/db here.
 
 name: Test, Build and Deploy
 
@@ -16,7 +32,8 @@ on:
 
 env:
   # Image coordinates. One Harbor project ("library"), one image per package,
-  # tag = commit sha.
+  # tag = commit sha. k8s/overlays/*/kustomization.yaml map the base placeholders
+  # (vet-clinic-api:IMAGE_TAG, vet-clinic-web:IMAGE_TAG) to these names.
   WEB_IMAGE: harbor.internal.binary-rise/library/vet-clinic-web
   API_IMAGE: harbor.internal.binary-rise/library/vet-clinic-api
 
@@ -36,11 +53,12 @@ jobs:
         run: npm ci
 
       # No unit test suite for the web package yet — the production build
-      # (tsc type check via `tsc -b` + vite build) is the gate.
+      # (tsc type check via `tsc -b` + vite build) is the gate. VITE_API_URL is
+      # deliberately NOT set, exactly like the image build below: the shipped bundle
+      # calls same-origin `/v1`, which the Ingress (and the web nginx in compose)
+      # routes to the api, so the gate builds the same configuration we ship.
       - name: Build
         working-directory: web-new
-        env:
-          VITE_API_URL: https://ci.invalid
         run: npm run build
 
   test-api:
@@ -50,8 +68,11 @@ jobs:
       image: node:lts-bookworm
 
     services:
-      # The Jest suite runs against a real Postgres, same as local dev and the
-      # old GitHub e2e workflow.
+      # The Jest suite itself runs against SQLite (api/test/global-setup.ts creates
+      # api/prisma/test.db). This Postgres service exists to prove that the committed
+      # migrations in api/prisma/migrations apply cleanly to a fresh PostgreSQL 16 —
+      # the exact `prisma migrate deploy` the api container runs on every start in
+      # the cluster. A broken migration fails here instead of crash-looping a pod.
       postgres:
         image: postgres:16-alpine
         env:
@@ -80,11 +101,13 @@ jobs:
           echo "postgres never became ready" >&2
           exit 1
 
+      # api/ has no lockfile of its own: npm detects the workspace root and installs
+      # from the root package-lock.json.
       - name: Install dependencies
         working-directory: api
         run: npm ci
 
-      - name: Prepare database
+      - name: Apply migrations to Postgres
         working-directory: api
         run: |
           npm run prisma:use:postgres
@@ -127,14 +150,21 @@ jobs:
 
       - name: Login to Harbor
         # Login and push only for branch pushes. PR runs build the images as a
-        # gate but never touch the registry.
+        # gate but never touch the registry. Credentials go through env, not inline
+        # `secrets.*` expression interpolation, so a quote or `$` in a secret cannot
+        # break (or inject into) the shell command.
         if: ${{ github.event_name == 'push' }}
+        env:
+          HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
+          HARBOR_PASSWORD: ${{ secrets.HARBOR_PASSWORD }}
         run: |
-          echo "${{ secrets.HARBOR_PASSWORD }}" | \
+          printf '%s' "${HARBOR_PASSWORD}" | \
             docker login harbor.internal.binary-rise \
-              -u '${{ secrets.HARBOR_USERNAME }}' \
+              -u "${HARBOR_USERNAME}" \
               --password-stdin
 
+      # Build context = the package directory, matching how each Dockerfile copies
+      # its files. The web image gets NO VITE_API_URL: the SPA uses same-origin /v1.
       - name: Build api image
         run: |
           docker build \
@@ -155,6 +185,329 @@ jobs:
           docker push "${API_IMAGE}:${IMAGE_TAG}"
           docker push "${WEB_IMAGE}:${IMAGE_TAG}"
 
-  # Deploy jobs intentionally omitted: this repo has no k8s manifests (yet).
-  # Add deploy-development / deploy-production jobs like the company template
-  # once kustomize overlays exist.
+  deploy-development:
+    needs: build-and-push
+    if: ${{ github.event_name == 'push' && github.ref_name == 'development' }}
+    runs-on: docker
+
+    container:
+      image: node:lts-bookworm
+      # The runner host keeps one kubeconfig per cluster/namespace. This one
+      # authenticates as the forgejo-deployer ServiceAccount in `development`.
+      volumes:
+        - /home/developer/forgejo-runners/kubeconfig:/root/.kube/config:ro
+
+    env:
+      NAMESPACE: development
+      OVERLAY: k8s/overlays/development
+
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y curl ca-certificates
+
+          KUBECTL_VERSION="$(curl -fsSL https://dl.k8s.io/release/stable.txt)"
+
+          curl -fsSLO "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+          rm kubectl
+
+      - name: Check Kubernetes access
+        run: |
+          kubectl version --client
+          # Verify EVERY permission this job needs and fail HERE with a fix-it
+          # pointer, instead of dying midway through the deploy on an opaque
+          # Forbidden error. binary-rise-website learned this the hard way: one run
+          # passed the template's lone "get deployments" check and then failed at
+          # its first configmap write; a later run deployed fine and went red on
+          # the final "list pods". The list mirrors k8s/bootstrap/deployer-role.yaml.
+          missing=""
+          for check in \
+            "get deployments" \
+            "get statefulsets" \
+            "list pods" \
+            "create services" \
+            "create configmaps" \
+            "create secrets" \
+            "create persistentvolumeclaims" \
+            "create ingresses"; do
+            # ${check} is intentionally unquoted: it splits into "<verb> <resource>".
+            if ! kubectl auth can-i ${check} -n "${NAMESPACE}" >/dev/null; then
+              missing="${missing}  - cannot ${check}\n"
+            fi
+          done
+          if [ -n "${missing}" ]; then
+            echo "MISSING PERMISSIONS in namespace ${NAMESPACE}:" >&2
+            printf "${missing}" >&2
+            echo "A cluster admin must apply k8s/bootstrap/deployer-role.yaml" >&2
+            echo "(commands in docs/ci-cd.md §Prerequisites), then re-run this job." >&2
+            exit 1
+          fi
+          echo "all deploy permissions present in ${NAMESPACE}"
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure variables
+        run: |
+          IMAGE_TAG="${{ github.sha }}"
+          echo "Image tag: ${IMAGE_TAG}"
+          echo "IMAGE_TAG=${IMAGE_TAG}" >> "$GITHUB_ENV"
+
+      - name: Configure Kubernetes manifests
+        # The overlay's `images:` entries carry the literal `newTag: IMAGE_TAG`;
+        # replace it with the sha that build-and-push just pushed. Only the
+        # checked-out copy is edited — the committed file keeps the placeholder.
+        run: |
+          sed -i "s/IMAGE_TAG/${IMAGE_TAG}/g" "${OVERLAY}/kustomization.yaml"
+          grep -n "newTag" "${OVERLAY}/kustomization.yaml"
+
+      - name: Create registry pull secret
+        # Lets the cluster pull the private Harbor images. The web/api manifests
+        # reference this secret; the public postgres image does not need it, which
+        # is why db does not set imagePullSecrets. `create --dry-run | apply` makes
+        # the step idempotent: it creates the secret once and updates it afterwards.
+        # The secret already exists in both namespaces (shared with the other apps,
+        # same Harbor credentials), so in practice this re-apply is a no-op.
+        env:
+          HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
+          HARBOR_PASSWORD: ${{ secrets.HARBOR_PASSWORD }}
+        run: |
+          kubectl -n "${NAMESPACE}" create secret docker-registry harbor-registry \
+            --docker-server=harbor.internal.binary-rise \
+            --docker-username="${HARBOR_USERNAME}" \
+            --docker-password="${HARBOR_PASSWORD}" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Sync application secrets
+        # One Secret, vet-clinic-secrets, consumed by api (secretKeyRef) and db (POSTGRES_*).
+        # Every value comes from a Forgejo repo secret of the same name; the full list
+        # and setup commands are in docs/ci-cd.md §Prerequisites. Values travel via
+        # env, never inline `secrets.*` expression interpolation, so quotes or `$` in a
+        # secret are safe.
+        #
+        # DATABASE_URL is built here rather than stored as its own secret so it can
+        # never drift from the POSTGRES_* values the db StatefulSet initialises with.
+        # It points at the in-cluster Service `vet-clinic-db` (k8s/base renders the
+        # db Service with namePrefix vet-clinic-). NOT `db`: in these shared
+        # namespaces that is binary-rise-website's database.
+        # User, password and db name are percent-encoded because Prisma parses the URL:
+        # a raw `@`, `:` or `/` in a password would otherwise silently break it.
+        #
+        # The Twilio values may be empty (unset Forgejo secrets evaluate to ""): the
+        # api then logs SMS to the console instead of sending them.
+        env:
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          SETTINGS_ENCRYPTION_KEY: ${{ secrets.SETTINGS_ENCRYPTION_KEY }}
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          TWILIO_FROM_NUMBER: ${{ secrets.TWILIO_FROM_NUMBER }}
+        run: |
+          # Fail before touching the cluster if a required secret is missing: an
+          # empty JWT_SECRET would be accepted by the api (auth.module.ts only rejects
+          # an UNSET one) and sign tokens with an empty key, and an empty
+          # POSTGRES_PASSWORD would initialise the database with it.
+          empty=""
+          for name in POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB JWT_SECRET SETTINGS_ENCRYPTION_KEY; do
+            eval "value=\${${name}}"
+            if [ -z "${value}" ]; then
+              empty="${empty} ${name}"
+            fi
+          done
+          if [ -n "${empty}" ]; then
+            echo "Forgejo repo secrets not set:${empty}" >&2
+            echo "See docs/ci-cd.md §Prerequisites." >&2
+            exit 1
+          fi
+
+          urlencode() {
+            node -e 'process.stdout.write(encodeURIComponent(process.env[process.argv[1]]))' "$1"
+          }
+          DATABASE_URL="postgresql://$(urlencode POSTGRES_USER):$(urlencode POSTGRES_PASSWORD)@vet-clinic-db:5432/$(urlencode POSTGRES_DB)?schema=public"
+
+          kubectl -n "${NAMESPACE}" create secret generic vet-clinic-secrets \
+            --from-literal=DATABASE_URL="${DATABASE_URL}" \
+            --from-literal=POSTGRES_USER="${POSTGRES_USER}" \
+            --from-literal=POSTGRES_PASSWORD="${POSTGRES_PASSWORD}" \
+            --from-literal=POSTGRES_DB="${POSTGRES_DB}" \
+            --from-literal=JWT_SECRET="${JWT_SECRET}" \
+            --from-literal=SETTINGS_ENCRYPTION_KEY="${SETTINGS_ENCRYPTION_KEY}" \
+            --from-literal=TWILIO_ACCOUNT_SID="${TWILIO_ACCOUNT_SID}" \
+            --from-literal=TWILIO_AUTH_TOKEN="${TWILIO_AUTH_TOKEN}" \
+            --from-literal=TWILIO_FROM_NUMBER="${TWILIO_FROM_NUMBER}" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Deploy to Kubernetes
+        # No schema step here: there is no db-init ConfigMap. The api container runs
+        # `prisma migrate deploy` on start (api/entrypoint.sh), and seeds an empty
+        # database only when the overlay sets SEED_ON_STARTUP=true.
+        run: |
+          kubectl apply -k "${OVERLAY}"
+
+      - name: Wait for rollouts
+        # api gets 300s: on start it waits for Postgres, applies migrations and — on
+        # a brand-new development database — runs the demo seed before /health goes
+        # ready. On the very first deploy db is created in the same apply, so api may
+        # restart a few times while Postgres initialises; the timeout absorbs that.
+        run: |
+          kubectl rollout status deployment/vet-clinic-web -n "${NAMESPACE}" --timeout=120s
+          kubectl rollout status deployment/vet-clinic-api -n "${NAMESPACE}" --timeout=300s
+          # vet-clinic-db rolls out with the first deploy only; a no-op apply leaves
+          # it running, so its rollout is not awaited here. First deploy: check it
+          # manually with `kubectl rollout status statefulset/vet-clinic-db -n development`.
+
+      - name: Verify deployment
+        # Label-scoped: the namespace is shared, so an unfiltered `kubectl get`
+        # would mostly list other apps. Every vet-clinic object (and pod) carries
+        # app.kubernetes.io/part-of=vet-clinic (k8s/base/kustomization.yaml labels).
+        # Needs only `list` on each resource, which the deployer Role grants.
+        run: |
+          kubectl get deployments -n "${NAMESPACE}" -l app.kubernetes.io/part-of=vet-clinic
+          kubectl get statefulsets -n "${NAMESPACE}" -l app.kubernetes.io/part-of=vet-clinic
+          kubectl get pods -n "${NAMESPACE}" -l app.kubernetes.io/part-of=vet-clinic
+          kubectl get services -n "${NAMESPACE}" -l app.kubernetes.io/part-of=vet-clinic
+          kubectl get ingress -n "${NAMESPACE}" -l app.kubernetes.io/part-of=vet-clinic
+          kubectl get pvc -n "${NAMESPACE}" -l app.kubernetes.io/part-of=vet-clinic
+
+  # Same steps as deploy-development — see the comments there. Differences: the
+  # production kubeconfig, namespace and overlay (SEED_ON_STARTUP=false, production
+  # host). Keep the two jobs in sync when changing either.
+  deploy-production:
+    needs: build-and-push
+    if: ${{ github.event_name == 'push' && github.ref_name == 'main' }}
+    runs-on: docker
+
+    container:
+      image: node:lts-bookworm
+      volumes:
+        - /home/developer/forgejo-runners/kubeconfig-production:/root/.kube/config:ro
+
+    env:
+      NAMESPACE: production
+      OVERLAY: k8s/overlays/production
+
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y curl ca-certificates
+
+          KUBECTL_VERSION="$(curl -fsSL https://dl.k8s.io/release/stable.txt)"
+
+          curl -fsSLO "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+          rm kubectl
+
+      - name: Check Kubernetes access
+        run: |
+          kubectl version --client
+          missing=""
+          for check in \
+            "get deployments" \
+            "get statefulsets" \
+            "list pods" \
+            "create services" \
+            "create configmaps" \
+            "create secrets" \
+            "create persistentvolumeclaims" \
+            "create ingresses"; do
+            if ! kubectl auth can-i ${check} -n "${NAMESPACE}" >/dev/null; then
+              missing="${missing}  - cannot ${check}\n"
+            fi
+          done
+          if [ -n "${missing}" ]; then
+            echo "MISSING PERMISSIONS in namespace ${NAMESPACE}:" >&2
+            printf "${missing}" >&2
+            echo "A cluster admin must apply k8s/bootstrap/deployer-role.yaml" >&2
+            echo "(commands in docs/ci-cd.md §Prerequisites), then re-run this job." >&2
+            exit 1
+          fi
+          echo "all deploy permissions present in ${NAMESPACE}"
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure variables
+        run: |
+          IMAGE_TAG="${{ github.sha }}"
+          echo "Image tag: ${IMAGE_TAG}"
+          echo "IMAGE_TAG=${IMAGE_TAG}" >> "$GITHUB_ENV"
+
+      - name: Configure Kubernetes manifests
+        run: |
+          sed -i "s/IMAGE_TAG/${IMAGE_TAG}/g" "${OVERLAY}/kustomization.yaml"
+          grep -n "newTag" "${OVERLAY}/kustomization.yaml"
+
+      - name: Create registry pull secret
+        env:
+          HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
+          HARBOR_PASSWORD: ${{ secrets.HARBOR_PASSWORD }}
+        run: |
+          kubectl -n "${NAMESPACE}" create secret docker-registry harbor-registry \
+            --docker-server=harbor.internal.binary-rise \
+            --docker-username="${HARBOR_USERNAME}" \
+            --docker-password="${HARBOR_PASSWORD}" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Sync application secrets
+        env:
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          SETTINGS_ENCRYPTION_KEY: ${{ secrets.SETTINGS_ENCRYPTION_KEY }}
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          TWILIO_FROM_NUMBER: ${{ secrets.TWILIO_FROM_NUMBER }}
+        run: |
+          empty=""
+          for name in POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB JWT_SECRET SETTINGS_ENCRYPTION_KEY; do
+            eval "value=\${${name}}"
+            if [ -z "${value}" ]; then
+              empty="${empty} ${name}"
+            fi
+          done
+          if [ -n "${empty}" ]; then
+            echo "Forgejo repo secrets not set:${empty}" >&2
+            echo "See docs/ci-cd.md §Prerequisites." >&2
+            exit 1
+          fi
+
+          urlencode() {
+            node -e 'process.stdout.write(encodeURIComponent(process.env[process.argv[1]]))' "$1"
+          }
+          DATABASE_URL="postgresql://$(urlencode POSTGRES_USER):$(urlencode POSTGRES_PASSWORD)@vet-clinic-db:5432/$(urlencode POSTGRES_DB)?schema=public"
+
+          kubectl -n "${NAMESPACE}" create secret generic vet-clinic-secrets \
+            --from-literal=DATABASE_URL="${DATABASE_URL}" \
+            --from-literal=POSTGRES_USER="${POSTGRES_USER}" \
+            --from-literal=POSTGRES_PASSWORD="${POSTGRES_PASSWORD}" \
+            --from-literal=POSTGRES_DB="${POSTGRES_DB}" \
+            --from-literal=JWT_SECRET="${JWT_SECRET}" \
+            --from-literal=SETTINGS_ENCRYPTION_KEY="${SETTINGS_ENCRYPTION_KEY}" \
+            --from-literal=TWILIO_ACCOUNT_SID="${TWILIO_ACCOUNT_SID}" \
+            --from-literal=TWILIO_AUTH_TOKEN="${TWILIO_AUTH_TOKEN}" \
+            --from-literal=TWILIO_FROM_NUMBER="${TWILIO_FROM_NUMBER}" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Deploy to Kubernetes
+        run: |
+          kubectl apply -k "${OVERLAY}"
+
+      - name: Wait for rollouts
+        run: |
+          kubectl rollout status deployment/vet-clinic-web -n "${NAMESPACE}" --timeout=120s
+          kubectl rollout status deployment/vet-clinic-api -n "${NAMESPACE}" --timeout=300s
+
+      - name: Verify deployment
+        run: |
+          kubectl get deployments -n "${NAMESPACE}" -l app.kubernetes.io/part-of=vet-clinic
+          kubectl get statefulsets -n "${NAMESPACE}" -l app.kubernetes.io/part-of=vet-clinic
+          kubectl get pods -n "${NAMESPACE}" -l app.kubernetes.io/part-of=vet-clinic
+          kubectl get services -n "${NAMESPACE}" -l app.kubernetes.io/part-of=vet-clinic
+          kubectl get ingress -n "${NAMESPACE}" -l app.kubernetes.io/part-of=vet-clinic
+          kubectl get pvc -n "${NAMESPACE}" -l app.kubernetes.io/part-of=vet-clinic

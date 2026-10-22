@@ -1,0 +1,133 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  # Renders as vet-clinic-api (namePrefix in kustomization.yaml).
+  name: api
+  labels:
+    app: vet-clinic-api
+spec:
+  replicas: 1
+  # Recreate, not RollingUpdate: the uploads volume is ReadWriteOnce. A rolling
+  # update starts the new pod while the old one still has the volume mounted, and
+  # the new pod can stall in ContainerCreating (Multi-Attach) if it lands on another
+  # node. It also guarantees two api pods never run `prisma migrate deploy` at the
+  # same time. The cost is a few seconds of api downtime per deploy.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: vet-clinic-api
+  template:
+    metadata:
+      labels:
+        app: vet-clinic-api
+    spec:
+      imagePullSecrets:
+        - name: harbor-registry
+      containers:
+        - name: api
+          # Placeholder name/tag — mapped to Harbor + commit sha by the overlays.
+          image: vet-clinic-api:IMAGE_TAG
+          ports:
+            - containerPort: 3000
+          # Non-secret settings: NODE_ENV, PORT, JWT_EXPIRES_IN, CORS_ORIGIN,
+          # CLINIC_NAME, CLINIC_PHONE, DEMO_MODE, SEED_ON_STARTUP. Generated per
+          # overlay by configMapGenerator; kustomize rewrites this reference to the
+          # hashed name, so any config change produces a new pod template and rolls
+          # the pod (a plain ConfigMap would change silently under a running pod).
+          envFrom:
+            - configMapRef:
+                name: vet-clinic-config
+          env:
+            - name: TZ
+              value: UTC
+            # Secret `vet-clinic-secrets` is created by the deploy pipeline from
+            # Forgejo repo secrets — it is never committed. DATABASE_URL points at
+            # the in-namespace `vet-clinic-db` Service
+            # (postgresql://USER:PASS@vet-clinic-db:5432/DB?schema=public). NOT `db`:
+            # in these shared namespaces that is binary-rise-website's database.
+            # The POSTGRES_* keys of the same Secret are consumed by the db
+            # StatefulSet only; the api reads the database through DATABASE_URL.
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: vet-clinic-secrets
+                  key: DATABASE_URL
+            # Required: api/src/auth/auth.module.ts throws at boot when
+            # NODE_ENV=production and JWT_SECRET is unset.
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: vet-clinic-secrets
+                  key: JWT_SECRET
+            # Encrypts settings stored in the database. Changing it after first
+            # deploy makes previously stored encrypted settings unreadable.
+            - name: SETTINGS_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: vet-clinic-secrets
+                  key: SETTINGS_ENCRYPTION_KEY
+            # Twilio values may be empty strings; the SMS module then falls back
+            # to logging messages to the console (api/src/sms/sms.module.ts).
+            # optional: true so a Secret created without these keys still starts
+            # the pod instead of failing with CreateContainerConfigError.
+            - name: TWILIO_ACCOUNT_SID
+              valueFrom:
+                secretKeyRef:
+                  name: vet-clinic-secrets
+                  key: TWILIO_ACCOUNT_SID
+                  optional: true
+            - name: TWILIO_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: vet-clinic-secrets
+                  key: TWILIO_AUTH_TOKEN
+                  optional: true
+            - name: TWILIO_FROM_NUMBER
+              valueFrom:
+                secretKeyRef:
+                  name: vet-clinic-secrets
+                  key: TWILIO_FROM_NUMBER
+                  optional: true
+          # The entrypoint runs `prisma migrate deploy` and, on an empty database
+          # with SEED_ON_STARTUP=true, the seed — BEFORE the HTTP server listens.
+          # The startupProbe gives that up to 30 x 10s = 300s (matching the deploy
+          # job's `rollout status deployment/vet-clinic-api --timeout=300s`) and holds off the
+          # liveness probe until then; without it, liveness would kill the container
+          # in the middle of a slow first migration/seed and crash-loop it.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 30
+          # GET /health (outside the /v1 prefix) is process-only — it does not touch
+          # the database — so a database outage does NOT restart the api; Prisma
+          # reconnects on its own once vet-clinic-db is back.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+          volumeMounts:
+            # The API writes to ./uploads relative to WORKDIR /app and serves
+            # /uploads from the same directory (api/src/main.ts).
+            - name: uploads
+              mountPath: /app/uploads
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            # Rewritten by kustomize to the prefixed PVC name, vet-clinic-api-uploads.
+            claimName: api-uploads

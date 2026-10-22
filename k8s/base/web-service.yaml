@@ -1,0 +1,15 @@
+# Renders as vet-clinic-web (namePrefix).
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  labels:
+    app: vet-clinic-web
+spec:
+  type: ClusterIP
+  selector:
+    app: vet-clinic-web
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80

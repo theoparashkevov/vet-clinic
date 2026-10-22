@@ -29,8 +29,6 @@ services:
     build:
       context: ../api
       dockerfile: Dockerfile
-      args:
-        - NODE_ENV=production
     container_name: vet-clinic-api
     restart: unless-stopped
     environment:
@@ -46,6 +44,15 @@ services:
       TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
       CLINIC_NAME: ${CLINIC_NAME:-Vet Clinic}
       CLINIC_PHONE: ${CLINIC_PHONE:-}
+      SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY:-}
+      # entrypoint.sh seeds the demo data only when the database has no users yet, so
+      # restarts never duplicate or wipe data. The seed creates demo accounts with
+      # well-known passwords: set SEED_ON_STARTUP=false for a real production database.
+      SEED_ON_STARTUP: ${SEED_ON_STARTUP:-true}
+    volumes:
+      # Patient photos (PhotosService writes to /app/uploads); without a volume they are
+      # lost whenever the container is recreated.
+      - api_uploads:/app/uploads
     ports:
       - "192.168.0.91:3000:3000"
     depends_on:
@@ -65,19 +72,22 @@ services:
     build:
       context: ../web-new
       dockerfile: Dockerfile
-      args:
-        - NODE_ENV=production
     container_name: vet-clinic-web
     restart: unless-stopped
-    environment:
-      NODE_ENV: production
+    # No environment needed: the image is a static build (VITE_* values are inlined
+    # at build time, and none are passed, so the SPA calls same-origin /v1) served
+    # by nginx, which proxies /v1 and /uploads to API_UPSTREAM — default `api:3000`,
+    # the api service above.
     ports:
       - "192.168.0.91:3001:80"
     depends_on:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000"]
+      # nginx listens on port 80 (not 3000) and answers /health itself. 127.0.0.1,
+      # not localhost: nginx listens on IPv4 only, and busybox wget may resolve
+      # localhost to ::1.
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/health"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -104,6 +114,8 @@ services:
 
 volumes:
   postgres_data:
+    driver: local
+  api_uploads:
     driver: local
 
 networks:

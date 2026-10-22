@@ -1,0 +1,17 @@
+# Build context is web-new/. The builder stage runs `npm ci` itself, so a host
+# node_modules (wrong platform binaries for alpine, hundreds of MB) and a stale
+# dist/ must never be sent to the daemon or copied over the fresh install.
+node_modules
+dist
+dist-ssr
+.tanstack
+# Local Vite env files can hold VITE_API_URL or other values that would get baked
+# into the bundle; the image must always build with same-origin /v1.
+.env*
+*.local
+*.log
+e2e
+playwright-report
+test-results
+Dockerfile
+.dockerignore

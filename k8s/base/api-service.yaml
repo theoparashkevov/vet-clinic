@@ -1,0 +1,19 @@
+# Renders as `vet-clinic-api` (namePrefix). The name and port 3000 are load-bearing
+# beyond the Ingress (whose backends kustomize rewrites automatically): the web
+# image's nginx proxies /v1 and /uploads to $API_UPSTREAM, which
+# k8s/base/web-deployment.yaml sets to the literal string vet-clinic-api:3000 —
+# kustomize cannot rewrite that, so update it together with this name/port.
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  labels:
+    app: vet-clinic-api
+spec:
+  type: ClusterIP
+  selector:
+    app: vet-clinic-api
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
