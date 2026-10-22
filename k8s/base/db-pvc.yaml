@@ -1,0 +1,17 @@
+# Renders as vet-clinic-db-pvc (namePrefix). Must not collide with
+# binary-rise-website's `db-pvc` in the same namespaces.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-pvc
+  labels:
+    app: vet-clinic-db
+spec:
+  accessModes:
+    - ReadWriteOnce
+  # storageClassName is set by each overlay only if needed (see the commented patch
+  # there). Omitted here so a cluster WITH a default Storage Class (`local-path` on
+  # the company cluster) works out of the box.
+  resources:
+    requests:
+      storage: 2Gi

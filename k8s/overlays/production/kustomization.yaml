@@ -1,0 +1,75 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: production
+resources:
+  - ../../base
+images:
+  # `newTag: IMAGE_TAG` is replaced with the commit sha by the deploy pipeline
+  # (sed in .forgejo/workflows/ci.yml). Keep the literal string.
+  - name: vet-clinic-web
+    newName: harbor.internal.binary-rise/library/vet-clinic-web
+    newTag: IMAGE_TAG
+  - name: vet-clinic-api
+    newName: harbor.internal.binary-rise/library/vet-clinic-api
+    newTag: IMAGE_TAG
+configMapGenerator:
+  # Non-secret api settings, consumed via envFrom. The hash suffix is kept on
+  # purpose (no disableNameSuffixHash): kustomize rewrites the Deployment's
+  # reference to the hashed name, so editing a value here changes the pod template
+  # and rolls the api on the next deploy.
+  #
+  # Name stays `vet-clinic-config` (rendered vet-clinic-config-<hash>): the base's
+  # namePrefix only applies to base resources, so nothing double-prefixes it, and
+  # the api's envFrom reference is rewritten to the hashed name.
+  - name: vet-clinic-config
+    options:
+      # The base `labels:` transformer does not reach overlay-generated objects.
+      labels:
+        app.kubernetes.io/part-of: vet-clinic
+    literals:
+      - NODE_ENV=production
+      - PORT=3000
+      - JWT_EXPIRES_IN=8h
+      # PLACEHOLDER host — must match the production Ingress host below; update
+      # both together once the real domain is confirmed.
+      - CORS_ORIGIN=https://vet-clinic.binary-rise.com
+      - CLINIC_NAME=Vet Clinic
+      - CLINIC_PHONE=
+      - DEMO_MODE=false
+      # Never seed production with demo data, even on an empty database.
+      - SEED_ON_STARTUP=false
+patches:
+  # PLACEHOLDER HOSTNAME — vet-clinic.binary-rise.com is NOT confirmed yet. Before
+  # the first production deploy: confirm the domain, point its public DNS at
+  # edge-01, add the edge-01 nginx vhost + certbot certificate, and update this
+  # value AND CORS_ORIGIN above. The namespace is shared: the host must not be one
+  # another app's Ingress already claims (binary-rise.com is binary-rise-website's).
+  #
+  # TLS terminates at edge-01 (nginx + certbot, Let's Encrypt); cluster traffic is
+  # plain HTTP. Do NOT add spec.tls or cert-manager.io/* annotations here.
+  #
+  # Patch targets use the final (prefixed) names; kustomize resolves the base
+  # resource `ingress` to vet-clinic-ingress before overlay patches run.
+  - target:
+      kind: Ingress
+      name: vet-clinic-ingress
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: vet-clinic.binary-rise.com
+  # If the cluster has NO default Storage Class, uncomment these patches and set the
+  # class (discover with `kubectl get sc`; `local-path` is the current default):
+  # - target:
+  #     kind: PersistentVolumeClaim
+  #     name: vet-clinic-db-pvc
+  #   patch: |-
+  #     - op: add
+  #       path: /spec/storageClassName
+  #       value: local-path
+  # - target:
+  #     kind: PersistentVolumeClaim
+  #     name: vet-clinic-api-uploads
+  #   patch: |-
+  #     - op: add
+  #       path: /spec/storageClassName
+  #       value: local-path

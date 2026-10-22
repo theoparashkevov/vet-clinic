@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  # Renders as vet-clinic-db (namePrefix).
+  name: db
+  labels:
+    app: vet-clinic-db
+spec:
+  # kustomize rewrites this to the prefixed Service name, vet-clinic-db.
+  serviceName: db
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vet-clinic-db
+  template:
+    metadata:
+      labels:
+        app: vet-clinic-db
+    spec:
+      # No imagePullSecrets here, deliberately: postgres is a public image, and a pod
+      # referencing a pull secret that does not exist fails ImagePull even for public
+      # images. Only the private Harbor images (web, api) reference harbor-registry.
+      #
+      # No db-init ConfigMap / /docker-entrypoint-initdb.d mount either: the
+      # postgres entrypoint only creates the empty POSTGRES_DB database; the api's
+      # `prisma migrate deploy` creates and evolves the schema.
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: TZ
+              value: UTC
+            # A SUBDIRECTORY of the mount, not the mount root: a freshly formatted
+            # volume root can contain lost+found, and initdb refuses to initialise a
+            # non-empty directory.
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+            # Only read on first start of an EMPTY data directory. Changing these in
+            # the Secret later does NOT change the existing database's credentials —
+            # DATABASE_URL must keep matching what the volume was initialised with.
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: vet-clinic-secrets
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: vet-clinic-secrets
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: vet-clinic-secrets
+                  key: POSTGRES_DB
+          # pg_isready over the unix socket checks that the server accepts
+          # connections, not merely that the port is open. Shell form so the
+          # env vars expand.
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            # Rewritten by kustomize to vet-clinic-db-pvc.
+            claimName: db-pvc

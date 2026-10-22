@@ -1,0 +1,60 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  # Renders as vet-clinic-ingress (namePrefix).
+  name: ingress
+  annotations:
+    # ONE Ingress per hostname. The F5 NGINX Ingress controller (nginxinc) does NOT
+    # merge plain Ingresses that share a host — the first to claim the host wins and
+    # the rest are rejected (the binary-rise-website production 404 of 2026-10-08).
+    # All paths for the site live in this single resource; never add a second
+    # Ingress for the same host.
+    #
+    # Photo and lab-file uploads are capped at 10 MB by the API (multer limits in
+    # api/src/photos/photos.controller.ts and api/src/labs/labs.controller.ts). The
+    # controller's default body limit is 1m, which would reject most phone photos
+    # with a 413 before they ever reach the API. 15m leaves headroom for the
+    # multipart envelope; keep it above the API limit if that limit is raised.
+    # Annotation syntax is specific to the NGINX Inc. controller
+    # (ingressClassName: nginx, nginx.org/* prefix); snippets are disabled in this
+    # cluster, so annotations are the only tuning mechanism.
+    nginx.org/client-max-body-size: "15m"
+spec:
+  ingressClassName: nginx
+  # No spec.tls and no cert-manager.io/* annotations anywhere: TLS terminates at
+  # edge-01 (nginx + certbot); cluster traffic is plain HTTP, and development is
+  # served as plain HTTP end to end.
+  rules:
+    # Host is a placeholder — each overlay patches its real hostname.
+    - host: example.invalid
+      http:
+        # No rewrites: the API serves its routes under /v1 and its files under
+        # /uploads, exactly the paths the browser requests, so prefixes pass
+        # through untouched. Everything else is the SPA, whose nginx falls back to
+        # index.html for client-side routes. /v1 is routed straight to the api
+        # (rather than through the web nginx's own /v1 proxy) to skip a hop and
+        # keep the upload body limit in one place. Backend Service names are the
+        # unprefixed base names; kustomize rewrites them to vet-clinic-api /
+        # vet-clinic-web.
+        paths:
+          - path: /v1
+            pathType: Prefix
+            backend:
+              service:
+                name: api
+                port:
+                  number: 3000
+          - path: /uploads
+            pathType: Prefix
+            backend:
+              service:
+                name: api
+                port:
+                  number: 3000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80

@@ -1,0 +1,76 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: development
+resources:
+  - ../../base
+images:
+  # `newTag: IMAGE_TAG` is replaced with the commit sha by the deploy pipeline
+  # (sed in .forgejo/workflows/ci.yml). Keep the literal string.
+  - name: vet-clinic-web
+    newName: harbor.internal.binary-rise/library/vet-clinic-web
+    newTag: IMAGE_TAG
+  - name: vet-clinic-api
+    newName: harbor.internal.binary-rise/library/vet-clinic-api
+    newTag: IMAGE_TAG
+configMapGenerator:
+  # Non-secret api settings, consumed via envFrom. The hash suffix is kept on
+  # purpose (no disableNameSuffixHash): kustomize rewrites the Deployment's
+  # reference to the hashed name, so editing a value here changes the pod template
+  # and rolls the api on the next deploy. Old hashed ConfigMaps are left behind
+  # harmlessly (the deployer Role has no delete verb).
+  #
+  # Name stays `vet-clinic-config` (rendered vet-clinic-config-<hash>): the base's
+  # namePrefix only applies to base resources, so nothing double-prefixes it, and
+  # the api's envFrom reference is rewritten to the hashed name.
+  - name: vet-clinic-config
+    options:
+      # The base `labels:` transformer does not reach overlay-generated objects.
+      labels:
+        app.kubernetes.io/part-of: vet-clinic
+    literals:
+      - NODE_ENV=production
+      - PORT=3000
+      - JWT_EXPIRES_IN=8h
+      # Same-origin SPA, so CORS is not exercised by the app itself; set to the
+      # real origin anyway so any cross-origin caller is limited to this host.
+      - CORS_ORIGIN=http://vet-clinic.development.binary-rise
+      - CLINIC_NAME=Vet Clinic
+      - CLINIC_PHONE=
+      - DEMO_MODE=false
+      # Development seeds demo data — but only into an EMPTY database (no users
+      # yet); api/entrypoint.sh skips the seed otherwise, so redeploys and pod
+      # restarts never duplicate or wipe data.
+      - SEED_ON_STARTUP=true
+patches:
+  # Hostname facts: development is served from the internal CoreDNS zone
+  # *.development.binary-rise as plain HTTP (the zone is cluster-wide and was set up
+  # by the binary-rise-website project). No tls:, no cert-manager annotations.
+  # The host must be unique in the namespace (one Ingress per host, see
+  # k8s/base/ingress.yaml); taken already: binary-rise-website, k8s-app-template,
+  # test and theoparashkevov-blog .development.binary-rise.
+  #
+  # Patch targets use the final (prefixed) names; kustomize resolves the base
+  # resource `ingress` to vet-clinic-ingress before overlay patches run.
+  - target:
+      kind: Ingress
+      name: vet-clinic-ingress
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: vet-clinic.development.binary-rise
+  # If the cluster has NO default Storage Class, uncomment these patches and set the
+  # class (discover with `kubectl get sc`; `local-path` is the current default):
+  # - target:
+  #     kind: PersistentVolumeClaim
+  #     name: vet-clinic-db-pvc
+  #   patch: |-
+  #     - op: add
+  #       path: /spec/storageClassName
+  #       value: local-path
+  # - target:
+  #     kind: PersistentVolumeClaim
+  #     name: vet-clinic-api-uploads
+  #   patch: |-
+  #     - op: add
+  #       path: /spec/storageClassName
+  #       value: local-path

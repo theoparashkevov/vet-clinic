@@ -1,0 +1,66 @@
+# Cluster bootstrap — applied ONCE per namespace by a cluster admin, NOT by the
+# pipeline. A CI job cannot grant itself permissions; without this Role the first
+# deploy fails at its first write with
+#   Forbidden: User "system:serviceaccount:<ns>:forgejo-deployer" cannot get resource
+#   "configmaps" ...
+# The deploy job's `kubectl auth can-i` pre-check exists to surface exactly that
+# before anything is half-applied. Apply with a kubeconfig that can manage RBAC in
+# the target namespace (NAMESPACE is a placeholder, substituted by sed):
+#
+#   sed 's/NAMESPACE/development/g' k8s/bootstrap/deployer-role.yaml | kubectl apply -f -
+#   sed 's/NAMESPACE/production/g' k8s/bootstrap/deployer-role.yaml | kubectl apply -f -
+#
+# ONLY APPLY THIS IF THE EXISTING ROLE IS MISSING OR LACKS SOMETHING. The
+# `development` and `production` namespaces are shared, and binary-rise-website
+# already applied a `forgejo-deployer` Role + RoleBinding to both (2026-09-28). This
+# file is kept identical to that live Role (check with
+# `kubectl get role forgejo-deployer -n <ns> -o yaml`); its rules already cover
+# everything the vet-clinic deploy job does, so re-applying would be a no-op. If you
+# ever add a rule here, remember the Role is shared: it changes what every app's
+# pipeline in that namespace may do.
+#
+# The ServiceAccount itself is NOT created here: forgejo-deployer already exists in
+# each namespace (the runner's kubeconfig authenticates as it). Verbs are exactly what
+# the deploy job uses — kubectl apply (get/create/update/patch), rollout status
+# (get/list/watch), plus the verify step's label-scoped
+# `kubectl get deployments,statefulsets,pods,services,ingress,pvc -l ...` (list on
+# each of those; pods are get/list only) — nothing more; no delete, no wildcard. Consequence: superseded hashed
+# vet-clinic-config ConfigMaps are not pruned by CI; clean them up by hand if they
+# ever pile up.
+#
+# Not here: the CoreDNS internal zone (harbor.internal.binary-rise resolution). It is
+# cluster-wide, not per-namespace, and was already applied by binary-rise-website
+# (k8s/bootstrap/coredns-internal-zone.yaml in that repo). Do not re-apply a copy.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: forgejo-deployer
+  namespace: NAMESPACE
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps", "secrets", "services", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  # Read-only: the "Verify deployment" step lists pods (label-scoped).
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: forgejo-deployer
+  namespace: NAMESPACE
+subjects:
+  - kind: ServiceAccount
+    name: forgejo-deployer
+    namespace: NAMESPACE
+roleRef:
+  kind: Role
+  name: forgejo-deployer
+  apiGroup: rbac.authorization.k8s.io

@@ -1,0 +1,24 @@
+# Patient photos and lab attachments. The API writes them to ./uploads (= /app/uploads
+# in the container, see api/src/photos/photos.service.ts) and serves them at /uploads
+# (api/src/main.ts). Without a volume every redeploy would silently delete all
+# uploaded files while the database rows pointing at them survive.
+#
+# Renders as vet-clinic-api-uploads (namePrefix).
+#
+# ReadWriteOnce: the default `local-path` class only supports RWO. That is why the
+# api Deployment runs 1 replica with strategy Recreate — a RollingUpdate would start
+# the new pod while the old one still holds the volume.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: api-uploads
+  labels:
+    app: vet-clinic-api
+spec:
+  accessModes:
+    - ReadWriteOnce
+  # storageClassName is set by each overlay only if needed (see the commented patch
+  # there), same as vet-clinic-db-pvc.
+  resources:
+    requests:
+      storage: 1Gi

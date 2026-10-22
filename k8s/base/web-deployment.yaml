@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  # Renders as vet-clinic-web (namePrefix).
+  name: web
+  labels:
+    app: vet-clinic-web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vet-clinic-web
+  template:
+    metadata:
+      labels:
+        app: vet-clinic-web
+    spec:
+      # Private Harbor image. This secret is created by the deploy pipeline; a
+      # manifest-only apply without it fails ImagePull — deliberate, the image it
+      # points at cannot be pulled by hand either.
+      imagePullSecrets:
+        - name: harbor-registry
+      containers:
+        - name: web
+          # Placeholder name/tag — the overlays' `images:` entries are the single
+          # source of truth for coordinates; CI replaces `IMAGE_TAG` with the sha.
+          # The image is a static Vite build served by nginx. It is built WITHOUT
+          # VITE_API_URL, so the SPA calls same-origin /v1 — which the Ingress
+          # routes straight to the vet-clinic-api Service.
+          image: vet-clinic-web:IMAGE_TAG
+          ports:
+            - containerPort: 80
+          env:
+            - name: TZ
+              value: UTC
+            # Where the image's nginx proxies /v1 and /uploads (rendered into
+            # default.conf from web-new/nginx.conf at container start). The Ingress
+            # already sends those paths straight to the api, so this proxy is mostly
+            # a fallback (e.g. kubectl port-forward to the web Service). The host
+            # must still be OUR api: the image default `api:3000` would resolve to
+            # binary-rise-website's `api` Service in these shared namespaces. A
+            # literal string — kustomize's namePrefix does not rewrite it, so keep
+            # it in step with the rendered api Service name/port.
+            - name: API_UPSTREAM
+              value: vet-clinic-api:3000
+          # /health is answered by nginx itself (web-new/nginx.conf), so these
+          # probes never depend on the api being up.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 80
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi

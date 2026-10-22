@@ -1,0 +1,18 @@
+# Renders as `vet-clinic-db` (namePrefix), and that rendered name is load-bearing:
+# DATABASE_URL in the `vet-clinic-secrets` Secret (built in .forgejo/workflows/ci.yml)
+# points at vet-clinic-db:5432, and the StatefulSet's serviceName references it.
+# Plain `db` in these shared namespaces is binary-rise-website's database.
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  labels:
+    app: vet-clinic-db
+spec:
+  type: ClusterIP
+  selector:
+    app: vet-clinic-db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
