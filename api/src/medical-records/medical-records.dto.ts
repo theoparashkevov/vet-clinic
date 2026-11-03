@@ -1,7 +1,7 @@
 import { IsDateString, IsInt, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
-export class VitalSignsDto {
+class VitalSignsDto {
   @IsDateString()
   @IsOptional()
   recordedAt?: string;

@@ -52,7 +52,7 @@ Copy `api/.env.example` → `api/.env` and point `DATABASE_URL` at Postgres (the
 npm run api:prisma:generate        # Regenerate the client after schema changes
 npm run api:prisma:migrate:deploy  # Apply committed migrations
 npm run api:prisma:seed            # Seed demo data (NOT idempotent — empty DB only)
-npm run api:prisma:use:sqlite      # Switch the active schema to SQLite (scripts/use-prisma-schema.js)
+npm run api:prisma:use:sqlite      # Switch the active schema to SQLite (api/scripts/use-prisma-schema.js)
 npm run api:prisma:use:postgres    # Switch back to PostgreSQL
 ```
 
@@ -102,7 +102,7 @@ docker compose -f .docker/docker-compose.prod.yml up -d  # Production-style stac
 - AI integrations (Anthropic/OpenAI SDKs) under `src/ai/`
 - NestJS conventions: each domain has its own module, controller, service, and DTOs
 
-Domain modules under `api/src/`: `owners`, `patients`, `appointments`, `medical-records` (incl. `patient-clinical`), `lab-results`, `labs`, `prescriptions`, `vaccinations`, `weight`, `invoices`, `tasks`, `reminders`, `notifications`, `sms`, `users`, `roles`, `auth`, `settings`, `audit-log`, `analytics`, `photos`, `import`, `demo`, `client`, `bot`, `logger`.
+Domain modules under `api/src/`: `owners`, `patients`, `appointments`, `medical-records`, `patient-alerts` (per-patient alerts/vaccinations/weight history under `/patients/:patientId`), `lab-results` (lab results under `/lab-results`, `/lab-panels`, `/patients`), `lab-catalog` (lab panels/tests catalog under `/labs`), `prescriptions`, `vaccinations`, `weight-records` (weight records under `/weight-records`), `invoices`, `tasks`, `reminders`, `notifications`, `sms`, `users`, `roles`, `auth`, `settings`, `audit-log`, `analytics`, `photos`, `import`, `demo`, `client-portal` (pet-owner self-service under `/client`), `bot`, `logger`.
 
 ### Web (`web-new/`)
 

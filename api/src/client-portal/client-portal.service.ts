@@ -1,5 +1,5 @@
 /**
- * ClientService
+ * ClientPortalService
  * 
  * Business logic layer for the Client Portal (Patient Mode).
  * Provides pet owners with access to their pets' information and appointment management.
@@ -22,7 +22,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
-export class ClientService {
+export class ClientPortalService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**

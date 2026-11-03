@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateFollowUpReminderDto, UpdateFollowUpReminderDto, CreateFromAppointmentDto } from './dto';
+import { CreateFollowUpReminderDto, UpdateFollowUpReminderDto, CreateFromAppointmentDto } from './reminders.dto';
 import { createPaginatedResult, getPaginationParams } from '../common/pagination';
 
 @Injectable()

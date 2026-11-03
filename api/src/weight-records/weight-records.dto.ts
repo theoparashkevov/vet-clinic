@@ -39,7 +39,7 @@ export interface WeightRecordResponse {
   updatedAt: string;
 }
 
-export interface WeightTrend {
+interface WeightTrend {
   direction: 'up' | 'down' | 'stable';
   percentage: number;
   message: string;

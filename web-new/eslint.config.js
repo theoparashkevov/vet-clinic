@@ -19,4 +19,22 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // TanStack Router file-based routes export `Route` alongside page
+    // components, and shadcn/ui files export hooks/variants alongside
+    // components — both trip react-refresh by design.
+    files: ['src/routes/**', 'src/components/ui/**', 'src/main.tsx'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
+  {
+    // Intentional synchronous state resets in effects (modal open/close
+    // lifecycle, shadcn's use-mobile) — restructuring these is a behavior
+    // change, not a cleanup.
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'react-hooks/set-state-in-effect': 'off',
+    },
+  },
 ])

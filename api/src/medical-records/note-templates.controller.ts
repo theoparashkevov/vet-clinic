@@ -2,7 +2,7 @@ import { Controller, Get } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { StaffAccess } from '../auth/staff-access.decorator';
 
-export interface NoteTemplate {
+interface NoteTemplate {
   id: string;
   name: string;
   category: string;

@@ -25,7 +25,7 @@ import {
   paletteFromPreset, PRESETS,
   LIGHT_DEFAULTS, DARK_DEFAULTS,
   type PaletteEntry,
-} from "../../lib/themePalette"
+} from "../../lib/theme-palette"
 
 export const Route = createFileRoute("/_authenticated/platform")({
   validateSearch: (s: Record<string, unknown>) => ({
@@ -431,7 +431,7 @@ function UsersTab() {
     queryFn: () => fetchWithAuth("/v1/roles") as Promise<ApiRole[]>,
   })
 
-  const users = usersData ?? []
+  const users = useMemo(() => usersData ?? [], [usersData])
 
   const filtered = useMemo(() =>
     users.filter((u) => {

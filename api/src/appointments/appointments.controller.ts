@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { AppointmentsService } from './appointments.service';
-import { CreateAppointmentDto, UpdateAppointmentDto } from './dto';
+import { CreateAppointmentDto, UpdateAppointmentDto } from './appointments.dto';
 import { StaffAccess } from '../auth/staff-access.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { PaginationQuery } from '../common/pagination';

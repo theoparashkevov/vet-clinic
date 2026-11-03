@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateAppointmentDto, UpdateAppointmentDto } from './dto';
+import { CreateAppointmentDto, UpdateAppointmentDto } from './appointments.dto';
 import { publicUserSelect } from '../users/user-selects';
 import { createPaginatedResult, getPaginationParams, PaginatedResult } from '../common/pagination';
 

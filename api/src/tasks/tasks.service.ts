@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateTaskDto, UpdateTaskDto } from './dto';
+import { CreateTaskDto, UpdateTaskDto } from './tasks.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { createPaginatedResult, getPaginationParams } from '../common/pagination';
 

@@ -5,7 +5,7 @@ import request from 'supertest';
 import { AppointmentsController } from './appointments.controller';
 import { AppointmentsService } from './appointments.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
 
 const SAMPLE_APPT = {
   id: 'appt-1',

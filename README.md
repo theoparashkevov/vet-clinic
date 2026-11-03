@@ -4,7 +4,7 @@ A web system for veterinary clinics — appointment booking, patient management,
 
 ## Quick start (demo)
 
-Requires **Node.js 20+**. No Docker needed — uses SQLite by default.
+Requires **Node.js 18+**. No Docker needed — uses SQLite by default.
 
 ```bash
 git clone https://github.com/theoparashkevov/vet-clinic.git
@@ -59,9 +59,8 @@ Additional seeded accounts:
 
 | Package | Stack |
 |---------|-------|
-| `api/` | NestJS · Prisma · SQLite (demo) / PostgreSQL (prod) |
-| `web/` | Next.js 14 App Router · MUI v5 |
-| `bot/` | Viber adapter (scaffold) |
+| `api/` | NestJS 10 · Prisma 5 · SQLite (demo) / PostgreSQL (prod) |
+| `web-new/` | Vite · React 19 · TanStack Router · shadcn/ui (Tailwind CSS) |
 
 ## Production setup (PostgreSQL)
 
@@ -83,7 +82,7 @@ npm run dev
 
 # Individual services
 cd api && npm run start:dev
-cd web && npm run dev
+cd web-new && npm run dev
 
 # Database (demo/SQLite)
 npm run api:prisma:use:sqlite  # activate SQLite schema

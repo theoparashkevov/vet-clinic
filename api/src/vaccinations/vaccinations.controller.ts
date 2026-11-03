@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
 import { VaccinationsService } from './vaccinations.service';
 import { StaffAccess } from '../auth/staff-access.decorator';
-import { CreateVaccinationDto, UpdateVaccinationDto } from './dto';
+import { CreateVaccinationDto, UpdateVaccinationDto } from './vaccinations.dto';
 import { PaginationQuery, getPaginationParams, createPaginatedResult } from '../common/pagination';
 
 @StaffAccess()

@@ -1,6 +1,6 @@
 import { type ReactNode } from "react"
 import { Moon, Sun } from "lucide-react"
-import { useTheme } from "../../lib/useTheme"
+import { useTheme } from "../../hooks/useTheme"
 import { Separator } from "../ui/separator"
 import { NotificationBell } from "./NotificationBell"
 

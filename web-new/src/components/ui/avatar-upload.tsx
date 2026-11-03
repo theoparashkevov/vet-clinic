@@ -113,12 +113,12 @@ export function useEntityPhoto(type: "patient" | "owner", id: string) {
   })
 
   function save(dataUrl: string) {
-    try { localStorage.setItem(key, dataUrl) } catch {}
+    try { localStorage.setItem(key, dataUrl) } catch { /* localStorage unavailable */ }
     setPhoto(dataUrl)
   }
 
   function clear() {
-    try { localStorage.removeItem(key) } catch {}
+    try { localStorage.removeItem(key) } catch { /* localStorage unavailable */ }
     setPhoto(null)
   }
 

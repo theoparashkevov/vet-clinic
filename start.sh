@@ -106,7 +106,6 @@ if [ ! -f "$DB_FILE" ] || [ "$RESET" -eq 1 ]; then
   if [ "$RESET" -eq 1 ]; then
     warn "Resetting database..."
     rm -f "$DB_FILE"
-    rm -rf api/prisma/migrations
   else
     info "Database not found — creating..."
   fi

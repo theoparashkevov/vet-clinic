@@ -79,7 +79,7 @@ function AccountsTab() {
     queryFn: () => fetchWithAuth("/v1/roles") as Promise<ApiRole[]>,
   })
 
-  const users = usersData ?? []
+  const users = useMemo(() => usersData ?? [], [usersData])
 
   const filtered = useMemo(() =>
     users.filter((u) =>

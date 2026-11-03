@@ -7,7 +7,7 @@ import {
   ListLabResultsQuery,
   UpdateLabPanelDto,
   UpdateLabResultDto,
-} from './dto';
+} from './lab-results.dto';
 
 @Injectable()
 export class LabResultsService {

@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 
-export interface SMSMessage {
+interface SMSMessage {
   to: string;
   body: string;
 }
 
-export interface SMSSendResult {
+interface SMSSendResult {
   success: boolean;
   messageId?: string;
   error?: string;

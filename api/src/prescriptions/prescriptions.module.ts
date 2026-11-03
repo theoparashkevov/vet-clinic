@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
-import { PrescriptionsController, PrescriptionActionsController } from './prescriptions.controller';
+import { PrescriptionsController } from './patient-prescriptions.controller';
+import { PrescriptionActionsController } from './prescriptions.controller';
 import { MedicationTemplatesController } from './medication-templates.controller';
 import { PrescriptionsService } from './prescriptions.service';
 

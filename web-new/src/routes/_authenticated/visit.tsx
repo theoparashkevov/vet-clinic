@@ -132,7 +132,7 @@ function useLabPanels() {
     queryKey: ["lab-panels"],
     queryFn: async (): Promise<LabPanel[]> => {
       const res = await fetchWithAuth("/v1/lab-panels")
-      return (res as any[]) ?? []
+      return (res as LabPanel[]) ?? []
     },
   })
 }
@@ -153,7 +153,7 @@ function useMedicationTemplates() {
     queryKey: ["medications", "templates"],
     queryFn: async (): Promise<MedicationTemplate[]> => {
       const res = await fetchWithAuth("/v1/medications")
-      return (res as any[]) ?? []
+      return (res as MedicationTemplate[]) ?? []
     },
   })
 }
@@ -397,8 +397,8 @@ function CheckInStep({ onNext }: { onNext: (r: CheckInResult) => void }) {
         })
         toast.success(`${patient.name} registered`)
         onNext({ patientId: patient.id, patientName: patient.name, appointmentId: null })
-      } catch (err: any) {
-        toast.error(err.message || "Failed to register patient")
+      } catch (err) {
+        toast.error((err as Error).message || "Failed to register patient")
       }
     }
   }
@@ -693,12 +693,12 @@ function ExaminationStep({
       })
       toast.success("Medical record saved")
       onNext({ recordId: record.id, nextVisitRecommended: f.nextVisitRecommended || undefined })
-    } catch (err: any) {
-      toast.error(err.message || "Failed to save record")
+    } catch (err) {
+      toast.error((err as Error).message || "Failed to save record")
     }
   }
 
-  const vitalsFields = [
+  const vitalsFields: { id: keyof typeof f; label: string; placeholder: string; step?: string }[] = [
     { id: "temperature", label: "Temp (°C)", placeholder: "38.5", step: "0.1" },
     { id: "heartRate", label: "Heart Rate (bpm)", placeholder: "120" },
     { id: "respiratoryRate", label: "Resp. Rate (/min)", placeholder: "20" },
@@ -765,7 +765,7 @@ function ExaminationStep({
                 type="number"
                 step={field.step ?? "1"}
                 placeholder={field.placeholder}
-                value={(f as any)[field.id]}
+                value={f[field.id]}
                 onChange={(e) => up(field.id, e.target.value)}
               />
             </div>
@@ -900,14 +900,26 @@ function CarePlanStep({
         })
         items.push({ type: "lab", label: panelDetail?.name ?? "Lab Result", id: lab.id })
         toast.success("Lab result recorded")
-      } catch (err: any) {
-        toast.error(err.message || "Failed to save lab result")
+      } catch (err) {
+        toast.error((err as Error).message || "Failed to save lab result")
         return
       }
     }
 
     if (rxOpen && (templateId || rxF.medication)) {
-      const dto: any = {
+      const dto: {
+        patientId: string
+        medicationTemplateId?: string
+        medication?: string
+        dosage?: string
+        frequency?: string
+        duration?: string
+        instructions?: string
+        expiresAt?: string
+        refillsTotal?: number
+        isControlled?: boolean
+        veterinarian?: string
+      } = {
         patientId,
         veterinarian: rxF.veterinarian || undefined,
         expiresAt: rxF.expiresAt || undefined,
@@ -928,8 +940,8 @@ function CarePlanStep({
         const label = useTemplate && selectedTemplate ? selectedTemplate.name : rxF.medication
         items.push({ type: "rx", label: label || "Prescription", id: rx.id })
         toast.success("Prescription created")
-      } catch (err: any) {
-        toast.error(err.message || "Failed to create prescription")
+      } catch (err) {
+        toast.error((err as Error).message || "Failed to create prescription")
         return
       }
     }
@@ -1335,7 +1347,7 @@ function NewVisitPage() {
       <div className="rounded-xl border bg-card p-6 shadow-sm">
         {step === 0 && (
           <CheckInStep
-            onNext={({ patientId: pid, patientName: pname, appointmentId: _ }) => {
+            onNext={({ patientId: pid, patientName: pname }) => {
               setPatientId(pid)
               setPatientName(pname)
               setStep(1)

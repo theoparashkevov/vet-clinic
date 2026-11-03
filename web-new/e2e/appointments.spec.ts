@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test"
+import { test, expect, type Page, type Route } from "@playwright/test"
 
 const MOCK_USER = {
   id: "user-1",
@@ -55,8 +55,8 @@ const MOCK_DOCTORS = [
   { id: "user-2", name: "Dr. Bob", email: "bob@example.com" },
 ]
 
-async function setupAuth(page: any) {
-  await page.route("**/v1/auth/me", async (route: any) => {
+async function setupAuth(page: Page) {
+  await page.route("**/v1/auth/me", async (route: Route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -65,15 +65,15 @@ async function setupAuth(page: any) {
   })
 }
 
-async function setupAppointmentsApi(page: any) {
-  await page.route("**/v1/appointments**", async (route: any) => {
+async function setupAppointmentsApi(page: Page) {
+  await page.route("**/v1/appointments**", async (route: Route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify(MOCK_APPOINTMENTS),
     })
   })
-  await page.route("**/v1/doctors", async (route: any) => {
+  await page.route("**/v1/doctors", async (route: Route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -89,7 +89,7 @@ test.describe("Appointments", () => {
   })
 
   test("list page loads with appointments table", async ({ page }) => {
-    await page.evaluate((user: any) => {
+    await page.evaluate((user: typeof MOCK_USER) => {
       localStorage.setItem(
         "vet-clinic-auth",
         JSON.stringify({ state: { user, token: "mock-token", isAuthenticated: true } })
@@ -104,7 +104,7 @@ test.describe("Appointments", () => {
   })
 
   test("calendar page loads with weekly view", async ({ page }) => {
-    await page.evaluate((user: any) => {
+    await page.evaluate((user: typeof MOCK_USER) => {
       localStorage.setItem(
         "vet-clinic-auth",
         JSON.stringify({ state: { user, token: "mock-token", isAuthenticated: true } })
@@ -117,14 +117,14 @@ test.describe("Appointments", () => {
   })
 
   test("new appointment booking flow loads", async ({ page }) => {
-    await page.route("**/v1/doctors", async (route: any) => {
+    await page.route("**/v1/doctors", async (route: Route) => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({ data: MOCK_DOCTORS }),
       })
     })
-    await page.evaluate((user: any) => {
+    await page.evaluate((user: typeof MOCK_USER) => {
       localStorage.setItem(
         "vet-clinic-auth",
         JSON.stringify({ state: { user, token: "mock-token", isAuthenticated: true } })
@@ -137,14 +137,14 @@ test.describe("Appointments", () => {
   })
 
   test("appointment detail page loads", async ({ page }) => {
-    await page.route("**/v1/appointments/appt-1", async (route: any) => {
+    await page.route("**/v1/appointments/appt-1", async (route: Route) => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({ data: MOCK_APPOINTMENTS.data[0] }),
       })
     })
-    await page.evaluate((user: any) => {
+    await page.evaluate((user: typeof MOCK_USER) => {
       localStorage.setItem(
         "vet-clinic-auth",
         JSON.stringify({ state: { user, token: "mock-token", isAuthenticated: true } })

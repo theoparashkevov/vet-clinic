@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { SMSProvider } from './sms.provider';
 import { PrismaService } from '../prisma/prisma.service';
 
-export interface ReminderSMSTemplate {
+interface ReminderSMSTemplate {
   type: string;
   title: string;
   patientName: string;

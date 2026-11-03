@@ -5,7 +5,7 @@ import request from 'supertest';
 import { OwnersController } from './owners.controller';
 import { OwnersService } from './owners.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
 
 const SAMPLE_OWNER = { id: 'own-1', name: 'Alice', phone: '555-1234', email: 'alice@example.com' };
 

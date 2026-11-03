@@ -184,10 +184,10 @@ export function PatientDrawer({ patient, onClose, onEdit }: Props) {
                         <span>{patient.owner.phone}</span>
                       </div>
                     )}
-                    {(patient.owner as any)?.email && (
+                    {patient.owner?.email && (
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <Mail className="h-4 w-4 flex-shrink-0" />
-                        <span>{(patient.owner as any).email}</span>
+                        <span>{patient.owner.email}</span>
                       </div>
                     )}
                   </div>

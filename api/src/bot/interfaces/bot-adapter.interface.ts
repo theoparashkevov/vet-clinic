@@ -26,11 +26,3 @@ export interface BotResponse {
   buttons?: Array<{ label: string; action: string; data?: string }>;
   stateTransition?: string;
 }
-
-export interface ConversationState {
-  provider: string;
-  externalId: string;
-  ownerId?: string;
-  state: string;
-  context: Record<string, unknown>;
-}

@@ -33,9 +33,9 @@ The system should include:
 
 Recommended tech stack example (optional):
 
-* Frontend: React / Next.js
-* UI framework: Material UI or similar
-* Backend: Python / Node.js
+* Frontend: React (Vite SPA)
+* UI framework: shadcn/ui (Tailwind CSS) or similar
+* Backend: Node.js (NestJS)
 * Database: PostgreSQL
 
 ---

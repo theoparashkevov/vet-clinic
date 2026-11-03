@@ -1,12 +1,12 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
-import { WeightService } from './weight.service';
+import { WeightRecordsService } from './weight-records.service';
 import { StaffAccess } from '../auth/staff-access.decorator';
-import { CreateWeightRecordDto, UpdateWeightRecordDto } from './dto';
+import { CreateWeightRecordDto, UpdateWeightRecordDto } from './weight-records.dto';
 
 @StaffAccess()
 @Controller('weight-records')
-export class WeightController {
-  constructor(private readonly weightService: WeightService) {}
+export class WeightRecordsController {
+  constructor(private readonly weightService: WeightRecordsService) {}
 
   @Get()
   async list(
