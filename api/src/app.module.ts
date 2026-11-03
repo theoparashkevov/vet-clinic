@@ -8,15 +8,15 @@ import { AppointmentsModule } from './appointments/appointments.module';
 import { MedicalRecordsModule } from './medical-records/medical-records.module';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
-import { PatientClinicalModule } from './patient-clinical/patient-clinical.module';
+import { PatientAlertsModule } from './patient-alerts/patient-alerts.module';
 import { VaccinationsModule } from './vaccinations/vaccinations.module';
-import { WeightModule } from './weight/weight.module';
-import { ClientModule } from './client/client.module';
+import { WeightRecordsModule } from './weight-records/weight-records.module';
+import { ClientPortalModule } from './client-portal/client-portal.module';
 import { PrescriptionsModule } from './prescriptions/prescriptions.module';
 import { RemindersModule } from './reminders/reminders.module';
 import { TasksModule } from './tasks/tasks.module';
 import { SMSModule } from './sms/sms.module';
-import { LabsModule } from './labs/labs.module';
+import { LabCatalogModule } from './lab-catalog/lab-catalog.module';
 import { LabResultsModule } from './lab-results/lab-results.module';
 import { ImportModule } from './import/import.module';
 import { LoggerModule } from './logger/logger.module';
@@ -40,15 +40,15 @@ import { NotificationsModule } from './notifications/notifications.module';
     MedicalRecordsModule,
     UsersModule,
     AuthModule,
-    PatientClinicalModule,
+    PatientAlertsModule,
     VaccinationsModule,
-    WeightModule,
-    ClientModule,
+    WeightRecordsModule,
+    ClientPortalModule,
     PrescriptionsModule,
     RemindersModule,
     TasksModule,
     SMSModule,
-    LabsModule,
+    LabCatalogModule,
     LabResultsModule,
     ImportModule,
     LoggerModule,

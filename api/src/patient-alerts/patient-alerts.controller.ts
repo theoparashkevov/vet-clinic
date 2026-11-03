@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Put, Delete, Param, Body } from '@nestjs/common';
-import { PatientClinicalService } from './patient-clinical.service';
+import { PatientAlertsService } from './patient-alerts.service';
 import { StaffAccess } from '../auth/staff-access.decorator';
 import {
   CreatePatientAlertDto,
@@ -12,8 +12,8 @@ import {
 
 @StaffAccess()
 @Controller('patients/:patientId')
-export class PatientClinicalController {
-  constructor(private readonly clinicalService: PatientClinicalService) {}
+export class PatientAlertsController {
+  constructor(private readonly clinicalService: PatientAlertsService) {}
 
   // Alerts
   @Get('alerts')

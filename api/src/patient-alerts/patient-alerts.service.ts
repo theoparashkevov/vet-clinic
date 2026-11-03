@@ -10,7 +10,7 @@ import {
 } from './dto';
 
 @Injectable()
-export class PatientClinicalService {
+export class PatientAlertsService {
   constructor(private readonly prisma: PrismaService) {}
 
   // Alerts

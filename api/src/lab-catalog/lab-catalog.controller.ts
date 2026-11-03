@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { LabsService } from './labs.service';
+import { LabCatalogService } from './lab-catalog.service';
 import { CreateLabPanelDto, CreateLabTestDto, CreateLabResultDto, UpdateLabResultDto } from './dto';
 import { StaffAccess } from '../auth/staff-access.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -8,8 +8,8 @@ import { AuthUser } from '../auth/auth.types';
 
 @StaffAccess()
 @Controller('labs')
-export class LabsController {
-  constructor(private readonly labsService: LabsService) {}
+export class LabCatalogController {
+  constructor(private readonly labsService: LabCatalogService) {}
 
   // ── Lab Panels ─────────────────────────────────────────────────────────────
 

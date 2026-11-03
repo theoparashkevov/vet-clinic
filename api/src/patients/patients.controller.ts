@@ -4,7 +4,7 @@ import { CreatePatientDto, UpdatePatientDto } from './dto';
 import { StaffAccess } from '../auth/staff-access.decorator';
 import { PaginationQuery } from '../common/pagination';
 import { VaccinationsService } from '../vaccinations/vaccinations.service';
-import { WeightService } from '../weight/weight.service';
+import { WeightRecordsService } from '../weight-records/weight-records.service';
 
 /**
  * PatientsController
@@ -27,7 +27,7 @@ export class PatientsController {
   constructor(
     private readonly patients: PatientsService,
     private readonly vaccinations: VaccinationsService,
-    private readonly weight: WeightService,
+    private readonly weight: WeightRecordsService,
   ) {}
 
   /**

@@ -4,8 +4,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateLabPanelDto, CreateLabTestDto, CreateLabResultDto, UpdateLabResultDto, UpdateLabPanelDto, UpdateLabTestDto } from './dto';
 
 @Injectable()
-export class LabsService {
-  private readonly logger = new Logger(LabsService.name);
+export class LabCatalogService {
+  private readonly logger = new Logger(LabCatalogService.name);
 
   constructor(private readonly prisma: PrismaService) {}
 
