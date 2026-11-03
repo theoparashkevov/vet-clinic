@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
 import { WeightRecordsService } from './weight-records.service';
 import { StaffAccess } from '../auth/staff-access.decorator';
-import { CreateWeightRecordDto, UpdateWeightRecordDto } from './dto';
+import { CreateWeightRecordDto, UpdateWeightRecordDto } from './weight-records.dto';
 
 @StaffAccess()
 @Controller('weight-records')

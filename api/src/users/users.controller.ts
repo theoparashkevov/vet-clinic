@@ -1,19 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { StaffAccess } from '../auth/staff-access.decorator';
-import { CreateUserDto, ResetPasswordDto, UpdateUserDto } from './dto';
-import { PaginationQuery } from '../common/pagination';
-
-@StaffAccess()
-@Controller('doctors')
-export class DoctorsController {
-  constructor(private readonly users: UsersService) {}
-
-  @Get()
-  listDoctors() {
-    return this.users.listDoctors();
-  }
-}
+import { CreateUserDto, ResetPasswordDto, UpdateUserDto } from './users.dto';
 
 @StaffAccess()
 @Controller('users')

@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { LabCatalogService } from './lab-catalog.service';
-import { CreateLabPanelDto, CreateLabTestDto, CreateLabResultDto, UpdateLabResultDto } from './dto';
+import { CreateLabPanelDto, CreateLabTestDto, CreateLabResultDto, UpdateLabResultDto } from './lab-catalog.dto';
 import { StaffAccess } from '../auth/staff-access.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/auth.types';

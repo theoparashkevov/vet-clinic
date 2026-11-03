@@ -1,6 +1,6 @@
 import { Injectable, UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { LoginDto, RegisterDto } from './dto';
+import { LoginDto, RegisterDto } from './auth.dto';
 import { UsersService } from '../users/users.service';
 import { AuthUser, CurrentAuthUser } from './auth.types';
 import { verifyPassword, hashPassword } from './password';

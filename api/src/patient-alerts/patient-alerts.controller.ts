@@ -8,7 +8,7 @@ import {
   UpdateVaccinationDto,
   CreateWeightRecordDto,
   UpdateWeightRecordDto,
-} from './dto';
+} from './patient-alerts.dto';
 
 @StaffAccess()
 @Controller('patients/:patientId')

@@ -5,7 +5,7 @@ import {
   CsvLabTestDto,
   CsvMedicationTemplateDto,
   CsvNoteTemplateDto,
-} from './dto';
+} from './import.dto';
 
 interface CsvImportResult {
   success: number;

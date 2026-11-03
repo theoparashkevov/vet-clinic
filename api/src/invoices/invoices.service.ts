@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { InvoiceStatus } from '@prisma/client';
-import { CreateInvoiceDto, CreatePaymentDto, UpdateInvoiceDto } from './dto';
+import { CreateInvoiceDto, CreatePaymentDto, UpdateInvoiceDto } from './invoices.dto';
 import { createPaginatedResult, getPaginationParams, PaginatedResult } from '../common/pagination';
 import { publicUserSelect } from '../users/user-selects';
 

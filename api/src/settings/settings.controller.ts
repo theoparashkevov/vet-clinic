@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Put, UseGuards } from '@nestjs/common';
 import { SettingsService } from './settings.service';
-import { UpdateSettingDto, BatchUpdateSettingsDto } from './dto';
+import { UpdateSettingDto, BatchUpdateSettingsDto } from './settings.dto';
 import { SuperAdminAccess } from '../auth/superadmin-access.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 

@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateWeightRecordDto, UpdateWeightRecordDto, WeightRecordResponse, WeightSummary } from './dto';
+import { CreateWeightRecordDto, UpdateWeightRecordDto, WeightRecordResponse, WeightSummary } from './weight-records.dto';
 import { createPaginatedResult, getPaginationParams } from '../common/pagination';
 
 @Injectable()

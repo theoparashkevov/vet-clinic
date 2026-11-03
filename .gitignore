@@ -9,4 +9,3 @@ api/prisma/prisma/
 web-new/.tanstack/
 web-new/test-results/
 web-new/playwright-report/
-e2e/.auth/

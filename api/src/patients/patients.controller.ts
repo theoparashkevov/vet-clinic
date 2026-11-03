@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { PatientsService } from './patients.service';
-import { CreatePatientDto, UpdatePatientDto } from './dto';
+import { CreatePatientDto, UpdatePatientDto } from './patients.dto';
 import { StaffAccess } from '../auth/staff-access.decorator';
 import { PaginationQuery } from '../common/pagination';
 import { VaccinationsService } from '../vaccinations/vaccinations.service';

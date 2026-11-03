@@ -2,7 +2,7 @@ import { IsIn, IsInt, IsNumber, IsOptional, IsString, Min, ValidateNested } from
 import { Type } from 'class-transformer';
 import type { InvoiceStatus, PaymentMethod, ServiceType } from '@prisma/client';
 
-export const INVOICE_STATUSES = [
+const INVOICE_STATUSES = [
   'draft',
   'sent',
   'paid',
@@ -12,7 +12,7 @@ export const INVOICE_STATUSES = [
   'refunded',
 ] as const;
 
-export const PAYMENT_METHODS = [
+const PAYMENT_METHODS = [
   'credit_card',
   'debit_card',
   'cash',
@@ -20,9 +20,7 @@ export const PAYMENT_METHODS = [
   'bank_transfer',
 ] as const;
 
-export const PAYMENT_STATUSES = ['pending', 'completed', 'failed', 'refunded'] as const;
-
-export class CreateInvoiceItemDto {
+class CreateInvoiceItemDto {
   @IsString()
   @IsOptional()
   serviceCatalogId?: string;

@@ -59,7 +59,7 @@ export interface CreatePatientInput {
   chronicConditions?: string
 }
 
-export interface UpdatePatientInput extends Partial<CreatePatientInput> {}
+export type UpdatePatientInput = Partial<CreatePatientInput>
 
 export interface MedicalRecord {
   id: string

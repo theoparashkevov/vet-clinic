@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test"
+import { test, expect, type Page, type Route } from "@playwright/test"
 
 const MOCK_USER = {
   id: "user-1",
@@ -7,8 +7,6 @@ const MOCK_USER = {
   roles: ["doctor"],
   isSuperAdmin: false,
 }
-
-const MOCK_TOKEN = "mock-jwt-token"
 
 const MOCK_PATIENTS = [
   { id: "p1", name: "Rex", species: "Dog", owner: { name: "John Doe" } },
@@ -175,8 +173,8 @@ const MOCK_MEDICATION_TEMPLATES = [
   },
 ]
 
-async function setupAuthAndMocks(page: any) {
-  await page.route("**/v1/auth/me", async (route: any) => {
+async function setupAuthAndMocks(page: Page) {
+  await page.route("**/v1/auth/me", async (route: Route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -184,7 +182,7 @@ async function setupAuthAndMocks(page: any) {
     })
   })
 
-  await page.route("**/v1/patients?limit=100", async (route: any) => {
+  await page.route("**/v1/patients?limit=100", async (route: Route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -192,7 +190,7 @@ async function setupAuthAndMocks(page: any) {
     })
   })
 
-  await page.route("**/v1/medical-records?limit=100", async (route: any) => {
+  await page.route("**/v1/medical-records?limit=100", async (route: Route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -200,7 +198,7 @@ async function setupAuthAndMocks(page: any) {
     })
   })
 
-  await page.route("**/v1/medical-records/mr1", async (route: any) => {
+  await page.route("**/v1/medical-records/mr1", async (route: Route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -208,7 +206,7 @@ async function setupAuthAndMocks(page: any) {
     })
   })
 
-  await page.route("**/v1/lab-results?limit=100", async (route: any) => {
+  await page.route("**/v1/lab-results?limit=100", async (route: Route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -216,7 +214,7 @@ async function setupAuthAndMocks(page: any) {
     })
   })
 
-  await page.route("**/v1/lab-results/lr1", async (route: any) => {
+  await page.route("**/v1/lab-results/lr1", async (route: Route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -224,7 +222,7 @@ async function setupAuthAndMocks(page: any) {
     })
   })
 
-  await page.route("**/v1/lab-results/lr2", async (route: any) => {
+  await page.route("**/v1/lab-results/lr2", async (route: Route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -232,7 +230,7 @@ async function setupAuthAndMocks(page: any) {
     })
   })
 
-  await page.route("**/v1/prescriptions?limit=100", async (route: any) => {
+  await page.route("**/v1/prescriptions?limit=100", async (route: Route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -240,7 +238,7 @@ async function setupAuthAndMocks(page: any) {
     })
   })
 
-  await page.route("**/v1/prescriptions/rx1", async (route: any) => {
+  await page.route("**/v1/prescriptions/rx1", async (route: Route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -248,7 +246,7 @@ async function setupAuthAndMocks(page: any) {
     })
   })
 
-  await page.route("**/v1/medications", async (route: any) => {
+  await page.route("**/v1/medications", async (route: Route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -257,7 +255,7 @@ async function setupAuthAndMocks(page: any) {
   })
 
   await page.goto("/login")
-  await page.evaluate((user: any) => {
+  await page.evaluate((user: typeof MOCK_USER) => {
     localStorage.setItem(
       "vet-clinic-auth",
       JSON.stringify({ state: { user, token: "mock-token", isAuthenticated: true } })

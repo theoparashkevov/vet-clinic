@@ -7,7 +7,7 @@ import {
   UpdateVaccinationDto,
   CreateWeightRecordDto,
   UpdateWeightRecordDto,
-} from './dto';
+} from './patient-alerts.dto';
 
 @Injectable()
 export class PatientAlertsService {

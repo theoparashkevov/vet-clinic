@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
-import { DoctorsController, UsersController } from './users.controller';
+import { DoctorsController } from './doctors.controller';
+import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 
 @Module({

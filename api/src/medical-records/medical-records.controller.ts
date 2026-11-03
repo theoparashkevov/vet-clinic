@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { MedicalRecordsService } from './medical-records.service';
-import { CreateMedicalRecordDto, UpdateMedicalRecordDto } from './dto';
+import { CreateMedicalRecordDto, UpdateMedicalRecordDto } from './medical-records.dto';
 import { ClinicalAccess } from '../auth/clinical-access.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/auth.types';

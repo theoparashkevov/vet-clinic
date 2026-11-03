@@ -2,7 +2,7 @@ import { Body, Controller, Post, BadRequestException } from '@nestjs/common';
 import { AIService } from './ai.service';
 import { AIProviderRegistry } from './ai-provider.registry';
 import { ChatCompletionRequest } from './interfaces';
-import { ChatCompletionDto } from './dto';
+import { ChatCompletionDto } from './ai.dto';
 
 @Controller('ai')
 export class AIController {

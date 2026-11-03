@@ -1,7 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { AuditLogService } from './audit-log.service';
 import { SuperAdmin } from './super-admin.decorator';
-import { FindAuditLogsDto } from './dto';
+import { FindAuditLogsDto } from './audit-log.dto';
 
 @SuperAdmin()
 @Controller('audit-logs')

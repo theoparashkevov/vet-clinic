@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { OwnersService } from './owners.service';
-import { CreateOwnerDto, UpdateOwnerDto } from './dto';
+import { CreateOwnerDto, UpdateOwnerDto } from './owners.dto';
 import { StaffAccess } from '../auth/staff-access.decorator';
 
 @StaffAccess()

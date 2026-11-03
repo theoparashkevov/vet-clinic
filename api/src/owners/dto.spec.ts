@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { CreateOwnerDto, UpdateOwnerDto } from './dto';
+import { CreateOwnerDto, UpdateOwnerDto } from './owners.dto';
 
 // ---------------------------------------------------------------------------
 // CreateOwnerDto

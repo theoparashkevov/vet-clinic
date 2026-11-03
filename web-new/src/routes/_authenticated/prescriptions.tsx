@@ -98,7 +98,7 @@ function useMedicationTemplates() {
     queryKey: ["medications", "templates"],
     queryFn: async (): Promise<MedicationTemplate[]> => {
       const res = await fetchWithAuth("/v1/medications")
-      return (res as any[]) ?? []
+      return (res as MedicationTemplate[]) ?? []
     },
   })
 }
@@ -629,7 +629,20 @@ function CreatePrescriptionForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    const payload: any = {
+    const payload: {
+      patientId: string
+      medicationTemplateId?: string
+      medication?: string
+      dosage?: string
+      frequency?: string
+      duration?: string
+      instructions?: string
+      expiresAt?: string
+      refillsTotal?: number
+      isControlled?: boolean
+      veterinarian?: string
+      notes?: string
+    } = {
       patientId: form.patientId,
       expiresAt: form.expiresAt || undefined,
       refillsTotal: form.refillsTotal ? parseInt(form.refillsTotal) : 0,

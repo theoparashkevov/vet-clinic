@@ -2,7 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { PrismaService } from '../prisma/prisma.service';
 import { authUserSelect, publicUserSelect } from './user-selects';
 import { hashPassword } from '../auth/password';
-import { CreateUserDto, ResetPasswordDto, UpdateUserDto } from './dto';
+import { CreateUserDto, ResetPasswordDto, UpdateUserDto } from './users.dto';
 import { createPaginatedResult, getPaginationParams, PaginatedResult } from '../common/pagination';
 
 @Injectable()

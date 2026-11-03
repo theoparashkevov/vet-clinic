@@ -16,7 +16,7 @@ import {
   ImportLabTestsDto,
   ImportMedicationTemplatesDto,
   ImportNoteTemplatesDto,
-} from './dto';
+} from './import.dto';
 
 @StaffAccess()
 @Controller('import')

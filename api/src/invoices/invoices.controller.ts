@@ -9,7 +9,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { InvoicesService } from './invoices.service';
-import { CreateInvoiceDto, CreatePaymentDto, ListInvoicesQuery, UpdateInvoiceDto } from './dto';
+import { CreateInvoiceDto, CreatePaymentDto, ListInvoicesQuery, UpdateInvoiceDto } from './invoices.dto';
 import { StaffAccess } from '../auth/staff-access.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 
