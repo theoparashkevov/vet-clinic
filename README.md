@@ -41,8 +41,8 @@ Additional seeded accounts:
 - **3 doctors** — Dr. Ivanova, Dr. Dimitrov, Dr. Georgieva
 - **4 owners** with **6 patients** (dogs, cats, a rabbit)
 - **5 appointments today** spread across doctors
-- **6 past completed appointments** with full medical records
-- **1 appointment tomorrow**
+- **18 past completed appointments** with full medical records
+- **2 appointments tomorrow**
 
 ## What's in the app
 
