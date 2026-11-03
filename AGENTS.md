@@ -126,7 +126,7 @@ PostgreSQL 16 via Prisma 5. Foreign key deletes use `RESTRICT` (a parent cannot 
 | `test-api` | PRs + pushes | `prisma migrate deploy` on a Postgres 16 service (proves migrations apply), `tsc --noEmit`, Jest (SQLite) |
 | `build-and-push` | PRs + pushes | Builds both images; on pushes only, pushes `harbor.internal.binary-rise/library/vet-clinic-{api,web}:<sha>` |
 | `deploy-development` | push to `development` | `kubectl apply -k k8s/overlays/development` → namespace `development`, host `vet-clinic.development.binary-rise` |
-| `deploy-production` | push to `main` | `kubectl apply -k k8s/overlays/production` → namespace `production` (host is still a placeholder) |
+| `deploy-production` | push to `main` | `kubectl apply -k k8s/overlays/production` → namespace `production`, host `vet-clinic.parashkevov.me` |
 
 ## Deployment (Kubernetes)
 

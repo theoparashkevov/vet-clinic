@@ -30,23 +30,22 @@ configMapGenerator:
       - NODE_ENV=production
       - PORT=3000
       - JWT_EXPIRES_IN=8h
-      # PLACEHOLDER host — must match the production Ingress host below; update
-      # both together once the real domain is confirmed.
-      - CORS_ORIGIN=https://vet-clinic.binary-rise.com
+      # Must match the production Ingress host below; keep both in sync if the
+      # domain ever changes.
+      - CORS_ORIGIN=https://vet-clinic.parashkevov.me
       - CLINIC_NAME=Vet Clinic
       - CLINIC_PHONE=
       - DEMO_MODE=false
       # Never seed production with demo data, even on an empty database.
       - SEED_ON_STARTUP=false
 patches:
-  # PLACEHOLDER HOSTNAME — vet-clinic.binary-rise.com is NOT confirmed yet. Before
-  # the first production deploy: confirm the domain, point its public DNS at
-  # edge-01, add the edge-01 nginx vhost + certbot certificate, and update this
-  # value AND CORS_ORIGIN above. The namespace is shared: the host must not be one
-  # another app's Ingress already claims (binary-rise.com is binary-rise-website's).
+  # CONFIRMED HOSTNAME — vet-clinic.parashkevov.me. Public DNS is a Cloudflare
+  # CNAME pointing at edge-01; edge-01 (nginx + certbot, Let's Encrypt) terminates
+  # TLS and proxies to this Ingress. Cluster traffic stays plain HTTP — do NOT add
+  # spec.tls or cert-manager.io/* annotations here.
   #
-  # TLS terminates at edge-01 (nginx + certbot, Let's Encrypt); cluster traffic is
-  # plain HTTP. Do NOT add spec.tls or cert-manager.io/* annotations here.
+  # The namespace is shared: the host must not be one another app's Ingress already
+  # claims.
   #
   # Patch targets use the final (prefixed) names; kustomize resolves the base
   # resource `ingress` to vet-clinic-ingress before overlay patches run.
@@ -56,7 +55,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/rules/0/host
-        value: vet-clinic.binary-rise.com
+        value: vet-clinic.parashkevov.me
   # If the cluster has NO default Storage Class, uncomment these patches and set the
   # class (discover with `kubectl get sc`; `local-path` is the current default):
   # - target:

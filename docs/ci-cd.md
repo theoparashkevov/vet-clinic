@@ -82,13 +82,13 @@ applies to a database that already holds data.
 | | development | production |
 |---|---|---|
 | namespace (shared) | `development` | `production` |
-| hostname | `vet-clinic.development.binary-rise` | `vet-clinic.binary-rise.com` (**placeholder**) |
+| hostname | `vet-clinic.development.binary-rise` | `vet-clinic.parashkevov.me` |
 | scheme / TLS | plain HTTP end to end | TLS terminates at edge-01 (nginx + certbot); cluster traffic is HTTP |
-| DNS | internal wildcard `*.development.binary-rise` (LAN only) | public DNS → edge-01 (not set up yet) |
+| DNS | internal wildcard `*.development.binary-rise` (LAN only) | Cloudflare CNAME `vet-clinic.parashkevov.me` → edge-01 |
 | kubeconfig (runner volume) | `/home/developer/forgejo-runners/kubeconfig` | `/home/developer/forgejo-runners/kubeconfig-production` |
 | kustomize overlay | `k8s/overlays/development` | `k8s/overlays/production` |
 | `SEED_ON_STARTUP` | `true` (demo data, empty DB only) | `false` |
-| `CORS_ORIGIN` | `http://vet-clinic.development.binary-rise` | `https://vet-clinic.binary-rise.com` |
+| `CORS_ORIGIN` | `http://vet-clinic.development.binary-rise` | `https://vet-clinic.parashkevov.me` |
 
 No `spec.tls` and no `cert-manager.io/*` annotations anywhere — do not add them.
 
@@ -271,8 +271,10 @@ Check before the first deploy. Status as of 2026-10-22.
    getent hosts vet-clinic.development.binary-rise
    ```
 
-6. **Production hostname — NOT READY.** `vet-clinic.binary-rise.com` is a placeholder.
-   See [Open items](#open-items).
+6. **Production hostname — `vet-clinic.parashkevov.me`.** Set in the production
+   Ingress patch and `CORS_ORIGIN` (`k8s/overlays/production/kustomization.yaml`).
+   Public DNS is a Cloudflare CNAME pointing at edge-01; the edge-01 nginx vhost +
+   certbot certificate must cover this name before traffic flows.
 
 7. **Storage class — verified.** `local-path` (`rancher.io/local-path`) is the cluster
    default, with `volumeBindingMode: WaitForFirstConsumer`, so both PVCs provision with
@@ -437,11 +439,10 @@ proves the web nginx is up.
 
 ## Open items
 
-- **Production hostname is a placeholder.** `vet-clinic.binary-rise.com` appears in the
-  production Ingress patch and `CORS_ORIGIN` (`k8s/overlays/production/kustomization.yaml`).
-  Before the first production deploy: confirm the domain, point its public DNS at
-  edge-01, add the edge-01 nginx vhost + certbot certificate, and update both values.
-  `binary-rise.com` itself is binary-rise-website's.
+- **Production edge needs the new vhost.** `vet-clinic.parashkevov.me` is set in the
+  production Ingress patch and `CORS_ORIGIN`, and the Cloudflare CNAME points at
+  edge-01. Before traffic flows, edge-01 needs an nginx vhost proxying to the
+  cluster Ingress controller with a certbot certificate for the new name.
 - **Production has no first user.** With `SEED_ON_STARTUP=false` the database starts
   with no users and no roles (both are created only by `prisma/seed.ts`), and every
   user-management endpoint requires a login. A bootstrap path for the first admin must
