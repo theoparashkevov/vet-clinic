@@ -12,7 +12,82 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "../components/ui/select"
 import { toast } from "sonner"
+
+interface DemoAccount {
+  value: string
+  label: string
+  description: string
+  email: string
+  password: string
+}
+
+const DEMO_ACCOUNTS: DemoAccount[] = [
+  {
+    value: "maria",
+    label: "Dr. Maria Ivanova",
+    description: "Veterinarian",
+    email: "maria.ivanova@vetclinic.com",
+    password: "demo12345",
+  },
+  {
+    value: "petar",
+    label: "Dr. Petar Dimitrov",
+    description: "Veterinarian",
+    email: "petar.dimitrov@vetclinic.com",
+    password: "demo12345",
+  },
+  {
+    value: "elena",
+    label: "Dr. Elena Georgieva",
+    description: "Veterinarian",
+    email: "elena.georgieva@vetclinic.com",
+    password: "demo12345",
+  },
+  {
+    value: "staff",
+    label: "Front Desk Staff",
+    description: "Registrar / front desk",
+    email: "staff@vetclinic.com",
+    password: "demo12345",
+  },
+  {
+    value: "client",
+    label: "Client Demo",
+    description: "Pet owner (client portal)",
+    email: "client@vetclinic.com",
+    password: "demo12345",
+  },
+  {
+    value: "admin",
+    label: "Clinic Admin",
+    description: "Clinic administrator",
+    email: "admin@vetclinic.com",
+    password: "admin123",
+  },
+  {
+    value: "superadmin",
+    label: "Super Admin",
+    description: "Platform super admin",
+    email: "superadmin@vetclinic.com",
+    password: "superadmin123",
+  },
+]
+
+const DEMO_GROUPS: { label: string; values: string[] }[] = [
+  { label: "Staff accounts", values: ["maria", "petar", "elena", "staff"] },
+  { label: "Admin accounts", values: ["admin", "superadmin"] },
+  { label: "Client portal", values: ["client"] },
+]
 
 export const Route = createFileRoute("/login")({
   beforeLoad: () => {
@@ -28,8 +103,19 @@ function LoginPage() {
   const navigate = useNavigate()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [selectedAccount, setSelectedAccount] = useState("")
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const handleSelectAccount = (value: string) => {
+    setSelectedAccount(value)
+    const account = DEMO_ACCOUNTS.find((a) => a.value === value)
+    if (account) {
+      setEmail(account.email)
+      setPassword(account.password)
+      setErrors({})
+    }
+  }
 
   const validate = (): boolean => {
     const nextErrors: Record<string, string> = {}
@@ -98,6 +184,52 @@ function LoginPage() {
                   {errors.form}
                 </div>
               )}
+
+              <div className="space-y-2">
+                <Label htmlFor="demo-account">Quick sign in with a demo account</Label>
+                <Select
+                  value={selectedAccount}
+                  onValueChange={handleSelectAccount}
+                  disabled={isSubmitting}
+                >
+                  <SelectTrigger id="demo-account" className="w-full">
+                    <SelectValue placeholder="Choose a demo account..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DEMO_GROUPS.map((group) => (
+                      <SelectGroup key={group.label}>
+                        <SelectLabel>{group.label}</SelectLabel>
+                        {group.values.map((value) => {
+                          const account = DEMO_ACCOUNTS.find(
+                            (a) => a.value === value
+                          )!
+                          return (
+                            <SelectItem key={value} value={value}>
+                              <div className="flex flex-col">
+                                <span>{account.label}</span>
+                                <span className="text-xs text-muted-foreground">
+                                  {account.description}
+                                </span>
+                              </div>
+                            </SelectItem>
+                          )
+                        })}
+                      </SelectGroup>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-card px-2 text-muted-foreground">
+                    or sign in manually
+                  </span>
+                </div>
+              </div>
 
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
