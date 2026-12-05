@@ -1,9 +1,10 @@
-import { Controller, Get, Param, Post, Body, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req } from '@nestjs/common';
 import { ClientPortalService } from './client-portal.service';
-import { JwtAuthGuard, AuthenticatedRequest } from '../auth/jwt-auth.guard';
-import { UseGuards } from '@nestjs/common';
+import { CreateAppointmentRequestDto } from './client-portal.dto';
+import { ClientAccess } from '../auth/client-access.decorator';
+import { AuthenticatedRequest } from '../auth/jwt-auth.guard';
 
-@UseGuards(JwtAuthGuard)
+@ClientAccess()
 @Controller('client')
 export class ClientPortalController {
   constructor(private readonly clientService: ClientPortalService) {}
@@ -26,9 +27,15 @@ export class ClientPortalController {
     return this.clientService.getAppointmentsForClient(userId);
   }
 
+  @Get('appointment-requests')
+  async getMyAppointmentRequests(@Req() req: AuthenticatedRequest) {
+    const userId = req.user!.sub;
+    return this.clientService.getAppointmentRequestsForClient(userId);
+  }
+
   @Post('appointment-requests')
   async requestAppointment(
-    @Body() dto: { petId: string; preferredDate: string; reason: string },
+    @Body() dto: CreateAppointmentRequestDto,
     @Req() req: AuthenticatedRequest,
   ) {
     const userId = req.user!.sub;

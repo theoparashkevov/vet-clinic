@@ -8,7 +8,8 @@
  * - All methods verify that the user has the 'client' role
  * - Users can only access pets linked to their owner record
  * - Pet ownership is enforced through database queries (ownerId matching)
- * - Read-only access to most data (clients cannot modify records)
+ * - Read-only access to medical data (clients cannot modify records)
+ * - Appointment requests are persisted as pending AppointmentRequest rows for staff review
  * 
  * Key responsibilities:
  * - List client's pets with vaccination status and upcoming appointments
@@ -17,8 +18,7 @@
  * - Accept appointment requests (submitted to staff for approval)
  */
 
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -235,22 +235,62 @@ export class ClientPortalService {
   }
 
   /**
-   * Submit an appointment request.
-   * 
-   * Note: This creates a request that staff must review and approve.
-   * The actual appointment is not created until staff confirms.
-   * 
-   * Security: Verifies pet ownership before accepting request.
-   * 
+   * Get all appointment requests submitted by a client.
+   *
+   * Returns requests for all of the client's pets, most recent first,
+   * including the staff review outcome (status, review note) when reviewed.
+   *
    * @param userId - Authenticated user's ID
-   * @param dto - Appointment request details (petId, preferredDate, reason)
-   * @returns Success confirmation message
+   * @returns Array of appointment requests with pet details
+   */
+  async getAppointmentRequestsForClient(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { owner: true },
+    });
+
+    if (!user || !user.owner) {
+      return [];
+    }
+
+    const requests = await this.prisma.appointmentRequest.findMany({
+      where: { ownerId: user.owner.id },
+      include: {
+        patient: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return requests.map((r) => ({
+      id: r.id,
+      pet: r.patient,
+      preferredAt: r.preferredAt.toISOString(),
+      reason: r.reason,
+      notes: r.notes,
+      status: r.status,
+      reviewNote: r.reviewNote,
+      createdAt: r.createdAt.toISOString(),
+    }));
+  }
+
+  /**
+   * Submit an appointment request.
+   *
+   * Creates a pending AppointmentRequest that staff must review and approve.
+   * The actual appointment is not created until staff confirms.
+   *
+   * Security: Verifies pet ownership before accepting request.
+   *
+   * @param userId - Authenticated user's ID
+   * @param dto - Appointment request details (petId, preferredDate, reason, notes)
+   * @returns The created request with a confirmation message
    * @throws ForbiddenException - If user doesn't have access
    * @throws NotFoundException - If pet doesn't exist or isn't owned by user
+   * @throws BadRequestException - If the preferred date is invalid or in the past
    */
   async requestAppointment(
     userId: string,
-    dto: { petId: string; preferredDate: string; reason: string },
+    dto: { petId: string; preferredDate: string; reason: string; notes?: string },
   ) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -273,10 +313,28 @@ export class ClientPortalService {
       throw new NotFoundException('Pet not found');
     }
 
-    // In a real implementation, this would create an appointment request
-    // that staff can review and schedule. For now, we'll just return success.
+    const preferredAt = new Date(dto.preferredDate);
+    if (Number.isNaN(preferredAt.getTime())) {
+      throw new BadRequestException('Invalid preferred date');
+    }
+    if (preferredAt.getTime() <= Date.now()) {
+      throw new BadRequestException('Preferred date must be in the future');
+    }
+
+    const request = await this.prisma.appointmentRequest.create({
+      data: {
+        patientId: pet.id,
+        ownerId: user.owner.id,
+        preferredAt,
+        reason: dto.reason,
+        notes: dto.notes,
+      },
+    });
+
     return {
-      success: true,
+      id: request.id,
+      status: request.status,
+      preferredAt: request.preferredAt.toISOString(),
       message: 'Appointment request submitted. The clinic will contact you to confirm.',
     };
   }

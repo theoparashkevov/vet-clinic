@@ -2,6 +2,7 @@ import { useEffect } from "react"
 import { createFileRoute, redirect, Outlet, useNavigate } from "@tanstack/react-router"
 import { useAuthStore } from "../stores/authStore"
 import { useAuth } from "../hooks/useAuth"
+import { isClientOnly } from "../lib/roles"
 import { AppLayout } from "../components/layout/AppLayout"
 import { Skeleton } from "../components/ui/skeleton"
 import { loadAndApplyPalette } from "../lib/theme-palette"
@@ -10,9 +11,12 @@ loadAndApplyPalette()
 
 export const Route = createFileRoute("/_authenticated")({
   beforeLoad: () => {
-    const { isAuthenticated, isLoading } = useAuthStore.getState()
+    const { isAuthenticated, isLoading, user } = useAuthStore.getState()
     if (!isLoading && !isAuthenticated) {
       throw redirect({ to: "/login" })
+    }
+    if (isAuthenticated && isClientOnly(user?.roles)) {
+      throw redirect({ to: "/portal" })
     }
   },
   component: AuthenticatedLayout,

@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "../components/ui/select"
 import { toast } from "sonner"
+import { homeRouteFor } from "../lib/roles"
 
 interface DemoAccount {
   value: string
@@ -91,9 +92,9 @@ const DEMO_GROUPS: { label: string; values: string[] }[] = [
 
 export const Route = createFileRoute("/login")({
   beforeLoad: () => {
-    const { isAuthenticated } = useAuthStore.getState()
+    const { isAuthenticated, user } = useAuthStore.getState()
     if (isAuthenticated) {
-      throw redirect({ to: "/dashboard" })
+      throw redirect({ to: homeRouteFor(user?.roles) })
     }
   },
   component: LoginPage,
@@ -148,7 +149,7 @@ function LoginPage() {
       const data = await login({ email, password })
       useAuthStore.getState().login(data.user, data.token)
       toast.success("Welcome back!")
-      navigate({ to: "/dashboard" })
+      navigate({ to: homeRouteFor(data.user?.roles) })
     } catch (err) {
       const message = err instanceof Error ? err.message : "Invalid email or password"
       setErrors({ form: message })
