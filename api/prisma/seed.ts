@@ -143,6 +143,12 @@ async function main() {
   });
   console.log('  Owners: Ivan, Ana, Georgi, Marina');
 
+  // Link the demo client user to Ivan's owner record so the client portal has data
+  await prisma.user.update({
+    where: { id: clientUser.id },
+    data: { ownerId: ivan.id },
+  });
+
   // ── Patients ─────────────────────────────────────────────────────────────
   const rex = await prisma.patient.create({
     data: {

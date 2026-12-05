@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as PortalRouteImport } from './routes/_portal'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
@@ -35,8 +36,12 @@ import { Route as AuthenticatedBillingIndexRouteImport } from './routes/_authent
 import { Route as AuthenticatedBillingInvoicesRouteImport } from './routes/_authenticated/billing.invoices'
 import { Route as AuthenticatedOwnersIdRouteImport } from './routes/_authenticated/owners_.$id'
 import { Route as AuthenticatedPatientsIdRouteImport } from './routes/_authenticated/patients_.$id'
+import { Route as PortalPortalIndexRouteImport } from './routes/_portal/portal.index'
+import { Route as PortalPortalAppointmentsRouteImport } from './routes/_portal/portal.appointments'
+import { Route as PortalPortalRequestRouteImport } from './routes/_portal/portal.request'
 import { Route as AuthenticatedBillingInvoicesIdRouteImport } from './routes/_authenticated/billing.invoices.$id'
 import { Route as AuthenticatedBillingInvoicesNewRouteImport } from './routes/_authenticated/billing.invoices.new'
+import { Route as PortalPortalPetsIdRouteImport } from './routes/_portal/portal.pets.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -45,6 +50,10 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PortalRoute = PortalRouteImport.update({
+  id: '/_portal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -176,6 +185,22 @@ const AuthenticatedPatientsIdRoute = AuthenticatedPatientsIdRouteImport.update({
   path: '/patients/$id',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const PortalPortalIndexRoute = PortalPortalIndexRouteImport.update({
+  id: '/portal/',
+  path: '/portal/',
+  getParentRoute: () => PortalRoute,
+} as any)
+const PortalPortalAppointmentsRoute =
+  PortalPortalAppointmentsRouteImport.update({
+    id: '/portal/appointments',
+    path: '/portal/appointments',
+    getParentRoute: () => PortalRoute,
+  } as any)
+const PortalPortalRequestRoute = PortalPortalRequestRouteImport.update({
+  id: '/portal/request',
+  path: '/portal/request',
+  getParentRoute: () => PortalRoute,
+} as any)
 const AuthenticatedBillingInvoicesIdRoute =
   AuthenticatedBillingInvoicesIdRouteImport.update({
     id: '/$id',
@@ -188,6 +213,11 @@ const AuthenticatedBillingInvoicesNewRoute =
     path: '/new',
     getParentRoute: () => AuthenticatedBillingInvoicesRoute,
   } as any)
+const PortalPortalPetsIdRoute = PortalPortalPetsIdRouteImport.update({
+  id: '/portal/pets/$id',
+  path: '/portal/pets/$id',
+  getParentRoute: () => PortalRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -213,10 +243,14 @@ export interface FileRoutesByFullPath {
   '/billing/invoices': typeof AuthenticatedBillingInvoicesRouteWithChildren
   '/owners/$id': typeof AuthenticatedOwnersIdRoute
   '/patients/$id': typeof AuthenticatedPatientsIdRoute
+  '/portal/appointments': typeof PortalPortalAppointmentsRoute
+  '/portal/request': typeof PortalPortalRequestRoute
   '/appointments/': typeof AuthenticatedAppointmentsIndexRoute
   '/billing/': typeof AuthenticatedBillingIndexRoute
+  '/portal/': typeof PortalPortalIndexRoute
   '/billing/invoices/$id': typeof AuthenticatedBillingInvoicesIdRoute
   '/billing/invoices/new': typeof AuthenticatedBillingInvoicesNewRoute
+  '/portal/pets/$id': typeof PortalPortalPetsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -240,15 +274,20 @@ export interface FileRoutesByTo {
   '/billing/invoices': typeof AuthenticatedBillingInvoicesRouteWithChildren
   '/owners/$id': typeof AuthenticatedOwnersIdRoute
   '/patients/$id': typeof AuthenticatedPatientsIdRoute
+  '/portal/appointments': typeof PortalPortalAppointmentsRoute
+  '/portal/request': typeof PortalPortalRequestRoute
   '/appointments': typeof AuthenticatedAppointmentsIndexRoute
   '/billing': typeof AuthenticatedBillingIndexRoute
+  '/portal': typeof PortalPortalIndexRoute
   '/billing/invoices/$id': typeof AuthenticatedBillingInvoicesIdRoute
   '/billing/invoices/new': typeof AuthenticatedBillingInvoicesNewRoute
+  '/portal/pets/$id': typeof PortalPortalPetsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/_portal': typeof PortalRouteWithChildren
   '/login': typeof LoginRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
@@ -271,10 +310,14 @@ export interface FileRoutesById {
   '/_authenticated/billing/invoices': typeof AuthenticatedBillingInvoicesRouteWithChildren
   '/_authenticated/owners_/$id': typeof AuthenticatedOwnersIdRoute
   '/_authenticated/patients_/$id': typeof AuthenticatedPatientsIdRoute
+  '/_portal/portal/appointments': typeof PortalPortalAppointmentsRoute
+  '/_portal/portal/request': typeof PortalPortalRequestRoute
   '/_authenticated/appointments/': typeof AuthenticatedAppointmentsIndexRoute
   '/_authenticated/billing/': typeof AuthenticatedBillingIndexRoute
+  '/_portal/portal/': typeof PortalPortalIndexRoute
   '/_authenticated/billing/invoices/$id': typeof AuthenticatedBillingInvoicesIdRoute
   '/_authenticated/billing/invoices/new': typeof AuthenticatedBillingInvoicesNewRoute
+  '/_portal/portal/pets/$id': typeof PortalPortalPetsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -302,10 +345,14 @@ export interface FileRouteTypes {
     | '/billing/invoices'
     | '/owners/$id'
     | '/patients/$id'
+    | '/portal/appointments'
+    | '/portal/request'
     | '/appointments/'
     | '/billing/'
+    | '/portal/'
     | '/billing/invoices/$id'
     | '/billing/invoices/new'
+    | '/portal/pets/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -329,14 +376,19 @@ export interface FileRouteTypes {
     | '/billing/invoices'
     | '/owners/$id'
     | '/patients/$id'
+    | '/portal/appointments'
+    | '/portal/request'
     | '/appointments'
     | '/billing'
+    | '/portal'
     | '/billing/invoices/$id'
     | '/billing/invoices/new'
+    | '/portal/pets/$id'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/_portal'
     | '/login'
     | '/_authenticated/account'
     | '/_authenticated/admin'
@@ -359,15 +411,20 @@ export interface FileRouteTypes {
     | '/_authenticated/billing/invoices'
     | '/_authenticated/owners_/$id'
     | '/_authenticated/patients_/$id'
+    | '/_portal/portal/appointments'
+    | '/_portal/portal/request'
     | '/_authenticated/appointments/'
     | '/_authenticated/billing/'
+    | '/_portal/portal/'
     | '/_authenticated/billing/invoices/$id'
     | '/_authenticated/billing/invoices/new'
+    | '/_portal/portal/pets/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
+  PortalRoute: typeof PortalRouteWithChildren
   LoginRoute: typeof LoginRoute
 }
 
@@ -385,6 +442,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_portal': {
+      id: '/_portal'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof PortalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -555,6 +619,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPatientsIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_portal/portal/': {
+      id: '/_portal/portal/'
+      path: '/portal'
+      fullPath: '/portal/'
+      preLoaderRoute: typeof PortalPortalIndexRouteImport
+      parentRoute: typeof PortalRoute
+    }
+    '/_portal/portal/appointments': {
+      id: '/_portal/portal/appointments'
+      path: '/portal/appointments'
+      fullPath: '/portal/appointments'
+      preLoaderRoute: typeof PortalPortalAppointmentsRouteImport
+      parentRoute: typeof PortalRoute
+    }
+    '/_portal/portal/request': {
+      id: '/_portal/portal/request'
+      path: '/portal/request'
+      fullPath: '/portal/request'
+      preLoaderRoute: typeof PortalPortalRequestRouteImport
+      parentRoute: typeof PortalRoute
+    }
     '/_authenticated/billing/invoices/$id': {
       id: '/_authenticated/billing/invoices/$id'
       path: '/$id'
@@ -568,6 +653,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/billing/invoices/new'
       preLoaderRoute: typeof AuthenticatedBillingInvoicesNewRouteImport
       parentRoute: typeof AuthenticatedBillingInvoicesRoute
+    }
+    '/_portal/portal/pets/$id': {
+      id: '/_portal/portal/pets/$id'
+      path: '/portal/pets/$id'
+      fullPath: '/portal/pets/$id'
+      preLoaderRoute: typeof PortalPortalPetsIdRouteImport
+      parentRoute: typeof PortalRoute
     }
   }
 }
@@ -667,9 +759,27 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
   AuthenticatedRouteChildren,
 )
 
+interface PortalRouteChildren {
+  PortalPortalAppointmentsRoute: typeof PortalPortalAppointmentsRoute
+  PortalPortalRequestRoute: typeof PortalPortalRequestRoute
+  PortalPortalIndexRoute: typeof PortalPortalIndexRoute
+  PortalPortalPetsIdRoute: typeof PortalPortalPetsIdRoute
+}
+
+const PortalRouteChildren: PortalRouteChildren = {
+  PortalPortalAppointmentsRoute: PortalPortalAppointmentsRoute,
+  PortalPortalRequestRoute: PortalPortalRequestRoute,
+  PortalPortalIndexRoute: PortalPortalIndexRoute,
+  PortalPortalPetsIdRoute: PortalPortalPetsIdRoute,
+}
+
+const PortalRouteWithChildren =
+  PortalRoute._addFileChildren(PortalRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
+  PortalRoute: PortalRouteWithChildren,
   LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport

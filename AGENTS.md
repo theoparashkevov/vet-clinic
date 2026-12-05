@@ -61,6 +61,7 @@ npm run api:prisma:use:postgres    # Switch back to PostgreSQL
 
 **Enum vocabulary** (Postgres enums; app code must use exactly these values):
 - `AppointmentStatus`: `scheduled | arrived | completed | cancelled | no_show | rescheduled`
+- `AppointmentRequestStatus`: `pending | approved | declined | cancelled`
 - `InvoiceStatus`: `draft | sent | paid | overdue | cancelled | refunded | partially_paid`
 - `PaymentMethod`: `cash | credit_card | debit_card | bank_transfer | check | insurance | online`
 - `ServiceType`: `consultation | surgery | vaccination | laboratory | imaging | medication | grooming | boarding | emergency | other`
@@ -102,15 +103,16 @@ docker compose -f .docker/docker-compose.prod.yml up -d  # Production-style stac
 - AI integrations (Anthropic/OpenAI SDKs) under `src/ai/`
 - NestJS conventions: each domain has its own module, controller, service, and DTOs
 
-Domain modules under `api/src/`: `owners`, `patients`, `appointments`, `medical-records`, `patient-alerts` (per-patient alerts/vaccinations/weight history under `/patients/:patientId`), `lab-results` (lab results under `/lab-results`, `/lab-panels`, `/patients`), `lab-catalog` (lab panels/tests catalog under `/labs`), `prescriptions`, `vaccinations`, `weight-records` (weight records under `/weight-records`), `invoices`, `tasks`, `reminders`, `notifications`, `sms`, `users`, `roles`, `auth`, `settings`, `audit-log`, `analytics`, `photos`, `import`, `demo`, `client-portal` (pet-owner self-service under `/client`), `bot`, `logger`.
+Domain modules under `api/src/`: `owners`, `patients`, `appointments`, `medical-records`, `patient-alerts` (per-patient alerts/vaccinations/weight history under `/patients/:patientId`), `lab-results` (lab results under `/lab-results`, `/lab-panels`, `/patients`), `lab-catalog` (lab panels/tests catalog under `/labs`), `prescriptions`, `vaccinations`, `weight-records` (weight records under `/weight-records`), `invoices`, `tasks`, `reminders`, `notifications`, `sms`, `users`, `roles`, `auth`, `settings`, `audit-log`, `analytics`, `photos`, `import`, `demo`, `client-portal` (pet-owner self-service under `/client`: pets, appointments, and persisted `AppointmentRequest` rows staff review), `bot`, `logger`.
 
 ### Web (`web-new/`)
 
 - File-based routes in `src/routes/`; `src/routeTree.gen.ts` is generated — do not edit by hand
+- Two authenticated areas: staff routes under `_authenticated` (dashboard shell) and the client portal under `_portal` (`/portal`: pets, pet detail, appointments, appointment requests). `src/lib/roles.ts` decides the home route — client-only users land on `/portal` and are redirected away from staff routes, staff are redirected away from `/portal`
 - Data fetching via TanStack Query through `src/lib/api.ts` (`fetchWithAuth`); API base is `VITE_API_URL` (build time), empty = same-origin `/v1`, which is how the images are built
 - UI: shadcn/ui (Radix + Tailwind 4); the `shadcn` MCP server in `.mcp.json` adds components
 - State: zustand stores in `src/stores/`; auth JWT in `localStorage` behind an authenticated layout guard
-- Toasts via `sonner`; dates via `date-fns`; animations via `framer-motion`
+- Toasts via `sonner`; dates via native `toLocaleDateString`/`toLocaleString` (`date-fns` is not installed); animations via `framer-motion`
 
 ### Database
 

@@ -59,6 +59,13 @@ enum PaymentStatus {
   partially_refunded
 }
 
+enum AppointmentRequestStatus {
+  pending
+  approved
+  declined
+  cancelled
+}
+
 // ── Core Entities ────────────────────────────────────────────────────────────
 
 model User {
@@ -74,6 +81,7 @@ model User {
   owner                   Owner?             @relation(fields: [ownerId], references: [id])
   ownerId                 String?            @unique
   appointments            Appointment[]
+  appointmentRequests     AppointmentRequest[] @relation("AppointmentRequestReviewedBy")
   userRoles               UserRole[]
   assignedUserRoles       UserRole[]         @relation("UserRoleAssignedBy")
   createdMedicalRecords   MedicalRecord[]    @relation("MedicalRecordCreatedBy")
@@ -104,6 +112,7 @@ model Owner {
   isActive          Boolean           @default(true)
   patients          Patient[]
   appointments      Appointment[]
+  appointmentRequests AppointmentRequest[]
   user              User?
   tasks             Task[]
   invoices          Invoice[]
@@ -136,6 +145,7 @@ model Patient {
   chronicConditions String?
   medicalRecords    MedicalRecord[]
   appointments      Appointment[]
+  appointmentRequests AppointmentRequest[]
   vaccinations      Vaccination[]
   weightRecords     WeightRecord[]
   patientAlerts     PatientAlert[]
@@ -255,6 +265,29 @@ model Appointment {
   @@index([startsAt])
   @@index([status])
   @@index([endsAt])
+}
+
+model AppointmentRequest {
+  id           String                  @id @default(cuid())
+  patient      Patient                 @relation(fields: [patientId], references: [id])
+  patientId    String
+  owner        Owner                   @relation(fields: [ownerId], references: [id])
+  ownerId      String
+  preferredAt  DateTime
+  reason       String
+  notes        String?
+  status       AppointmentRequestStatus @default(pending)
+  reviewedBy   User?                   @relation("AppointmentRequestReviewedBy", fields: [reviewedById], references: [id])
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNote   String?
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+
+  @@index([patientId])
+  @@index([ownerId])
+  @@index([status])
+  @@index([preferredAt])
 }
 
 model MedicalRecord {
