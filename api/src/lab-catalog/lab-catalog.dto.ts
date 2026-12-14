@@ -1,4 +1,5 @@
 import { IsString, IsOptional, IsNumber, IsDateString, IsArray, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class CreateLabPanelDto {
   @IsString()
@@ -106,6 +107,7 @@ export class CreateLabResultDto {
 
   @IsArray()
   @ValidateNested({ each: true })
+  @Type(() => LabResultValueDto)
   values!: LabResultValueDto[];
 }
 
