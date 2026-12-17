@@ -60,20 +60,32 @@ export class AppointmentsService {
     const where: Record<string, unknown> = {};
 
     if (filters.date) {
-      const start = new Date(filters.date);
+      const start = new Date(
+        /^\d{4}-\d{2}-\d{2}$/.test(filters.date) ? `${filters.date}T00:00:00` : filters.date,
+      );
       start.setHours(0, 0, 0, 0);
-      const end = new Date(filters.date);
+      const end = new Date(
+        /^\d{4}-\d{2}-\d{2}$/.test(filters.date) ? `${filters.date}T00:00:00` : filters.date,
+      );
       end.setHours(23, 59, 59, 999);
       where.startsAt = { gte: start, lte: end };
     } else if (filters.dateFrom || filters.dateTo) {
       const range: Record<string, Date> = {};
       if (filters.dateFrom) {
-        const start = new Date(filters.dateFrom);
+        const start = new Date(
+          /^\d{4}-\d{2}-\d{2}$/.test(filters.dateFrom)
+            ? `${filters.dateFrom}T00:00:00`
+            : filters.dateFrom,
+        );
         start.setHours(0, 0, 0, 0);
         range.gte = start;
       }
       if (filters.dateTo) {
-        const end = new Date(filters.dateTo);
+        const end = new Date(
+          /^\d{4}-\d{2}-\d{2}$/.test(filters.dateTo)
+            ? `${filters.dateTo}T00:00:00`
+            : filters.dateTo,
+        );
         end.setHours(23, 59, 59, 999);
         range.lte = end;
       }
