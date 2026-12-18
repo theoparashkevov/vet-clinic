@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePrescriptionDto, UpdatePrescriptionDto, CreateFromTemplateDto } from './prescriptions.dto';
@@ -247,6 +247,10 @@ export class PrescriptionsService {
   }
 
   async checkDrugInteractions(patientId: string, medicationName: string): Promise<string[]> {
+    if (!medicationName?.trim()) {
+      throw new BadRequestException('medication query parameter is required');
+    }
+
     const patient = await this.prisma.patient.findUnique({
       where: { id: patientId },
       include: {

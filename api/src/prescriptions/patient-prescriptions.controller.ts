@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { PrescriptionsService } from './prescriptions.service';
 import { CreatePrescriptionDto, CreateFromTemplateDto } from './prescriptions.dto';
 import { StaffAccess } from '../auth/staff-access.decorator';
@@ -40,7 +40,7 @@ export class PrescriptionsController {
   @Get('check-interactions')
   checkInteractions(
     @Param('patientId') patientId: string,
-    @Param('medication') medication: string,
+    @Query('medication') medication: string,
   ) {
     return this.prescriptions.checkDrugInteractions(patientId, medication);
   }
