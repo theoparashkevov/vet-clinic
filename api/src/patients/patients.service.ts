@@ -111,7 +111,10 @@ export class PatientsService {
    * @param dto - Patient creation data
    * @returns Created patient with owner details
    */
-  create(dto: CreatePatientDto) {
+  async create(dto: CreatePatientDto) {
+    const owner = await this.prisma.owner.findUnique({ where: { id: dto.ownerId } });
+    if (!owner) throw new NotFoundException('Owner not found');
+
     return this.prisma.patient.create({
       data: {
         ...dto,

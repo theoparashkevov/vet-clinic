@@ -4,6 +4,9 @@ import { PrismaService } from '../prisma/prisma.service';
 
 function makePrisma(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
+    owner: {
+      findUnique: jest.fn().mockResolvedValue({ id: 'o1' }),
+    },
     patient: {
       findMany: jest.fn().mockResolvedValue([]),
       findUnique: jest.fn().mockResolvedValue(null),
@@ -93,21 +96,21 @@ describe('PatientsService.get', () => {
 // create
 // ---------------------------------------------------------------------------
 describe('PatientsService.create', () => {
-  it('converts birthdate string to a Date object', () => {
+  it('converts birthdate string to a Date object', async () => {
     const prisma = makePrisma({ create: jest.fn().mockResolvedValue(SAMPLE_PATIENT) });
     const svc = new PatientsService(prisma);
 
-    svc.create({ ownerId: 'o1', name: 'Rex', species: 'dog', birthdate: '2020-01-01' });
+    await svc.create({ ownerId: 'o1', name: 'Rex', species: 'dog', birthdate: '2020-01-01' });
 
     const data = (prisma.patient.create as jest.Mock).mock.calls[0][0].data;
     expect(data.birthdate).toBeInstanceOf(Date);
   });
 
-  it('leaves birthdate undefined when not provided', () => {
+  it('leaves birthdate undefined when not provided', async () => {
     const prisma = makePrisma({ create: jest.fn().mockResolvedValue(SAMPLE_PATIENT) });
     const svc = new PatientsService(prisma);
 
-    svc.create({ ownerId: 'o1', name: 'Rex', species: 'dog' });
+    await svc.create({ ownerId: 'o1', name: 'Rex', species: 'dog' });
 
     const data = (prisma.patient.create as jest.Mock).mock.calls[0][0].data;
     expect(data.birthdate).toBeUndefined();
