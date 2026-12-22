@@ -95,12 +95,13 @@ describe('Owners Integration Test', () => {
       .expect(201);
 
     const listRes = await request(app.getHttpServer())
-      .get('/v1/owners?page=1&limit=10')
+      .get('/v1/owners?page=1&limit=100')
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
     expect(listRes.body.meta.total).toBe(2);
-    expect(listRes.body.data[0]._count.patients).toBe(0);
+    const alice = listRes.body.data.find((o: any) => o.id === ownerId);
+    expect(alice._count.patients).toBe(0);
 
     const searchRes = await request(app.getHttpServer())
       .get('/v1/owners?search=alice')

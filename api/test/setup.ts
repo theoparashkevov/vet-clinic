@@ -12,6 +12,8 @@ afterAll(async () => {
 
 afterEach(async () => {
   const tables = [
+    'AppointmentRequest',
+    'Notification',
     'LabResultValue',
     'LabResult',
     'LabTest',
